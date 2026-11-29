@@ -214,10 +214,15 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).toContain("<span>EXPIRES IN 7D</span>");
     expect(html).not.toMatch(/auto-delete in|auto-deletes in|Gone in/i);
     expect(html).toContain("No email, no phone");
-    expect(html).toContain("Packet // joe (Claude) → anna (ChatGPT)");
-    expect(html).toContain("Car insurance renewal");
+    // The live packet is a builder handoff: joe in Claude Code to anna in Codex, with a decided / ruled out / open brief.
+    expect(html).toContain("Packet // joe (Claude Code) → anna (Codex)");
+    expect(html).toContain("<h2>Webhook retry fix</h2>");
+    expect(html).toContain("<strong>Decided:</strong>");
+    expect(html).toContain("<strong>Ruled out:</strong>");
+    expect(html).toContain("<strong>Open:</strong>");
     expect(html).toContain("“Continue the packet from joe.”");
-    expect(html).toContain("renewal-offer.pdf");
+    expect(html).toContain("<span>failing-run.log</span>");
+    expect(html).not.toMatch(/insurance|renewal/i);
     expect(html).toContain('<a class="site-button primary" href="/connect">Send your first packet <span aria-hidden="true">→</span></a>');
     expect(html).toContain('<a class="site-button primary" href="/connect">Get started</a>');
     expect(html).toContain(`class="deploy-button" href="${DEPLOY_PATH}"`);

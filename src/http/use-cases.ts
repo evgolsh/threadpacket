@@ -165,28 +165,28 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
 
     <div class="courier-window pane-live">
       <div class="stamp-bar">
-        <span>Packet // joe (Claude) → anna (ChatGPT)</span>
+        <span>Packet // joe (Claude Code) → anna (Codex)</span>
         <span>2 files · expires in ${esc(ttl)}</span>
       </div>
       <div class="courier-grid">
         <aside class="c-left" aria-label="Packets inbox">
           <div class="c-kicker">Packets · smiths</div>
           <div class="c-row on">
-            <strong><span>Insurance renewal</span><span class="c-dot" aria-hidden="true">●</span></strong>
+            <strong><span>Webhook retry fix</span><span class="c-dot" aria-hidden="true">●</span></strong>
             <span>From joe · 2 files</span>
           </div>
           <div class="c-row">
-            <strong><span>School trip forms</span><span class="c-dot" aria-hidden="true">●</span></strong>
-            <span>From anna · 2 files</span>
+            <strong><span>Flaky sign-in test</span><span class="c-dot" aria-hidden="true">●</span></strong>
+            <span>From anna · 1 file</span>
           </div>
           <div class="c-kicker">Picked up</div>
           <div class="c-row">
-            <strong><span>Kitchen quote</span><span class="c-ok" aria-hidden="true">✓</span></strong>
-            <span>anna in ChatGPT · 1 h ago</span>
+            <strong><span>Rate limit plan</span><span class="c-ok" aria-hidden="true">✓</span></strong>
+            <span>anna in Codex · 1 h ago</span>
           </div>
           <div class="c-kicker">Ready to send</div>
           <div class="c-row">
-            <strong><span>lease.pdf</span></strong>
+            <strong><span>error-screen.png</span></strong>
             <span>Uploaded from phone</span>
           </div>
         </aside>
@@ -197,27 +197,27 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
             <span>TO: anna</span>
             <span>EXPIRES IN ${Math.round(ttlHours / 24)}D</span>
           </div>
-          <h2>Car insurance renewal</h2>
-          <p class="c-brief">Compared all three renewal quotes. <strong>Offer B (€640/yr)</strong> keeps the same €300 glass and collision deductible for €140 less. Ask our current insurer to match €640 tomorrow; switch before Friday if they refuse.</p>
+          <h2>Webhook retry fix</h2>
+          <p class="c-brief"><strong>Decided:</strong> retry failed webhooks 3 times with backoff, keyed by event ID so nothing runs twice. <strong>Ruled out:</strong> a queue service for one endpoint. <strong>Open:</strong> should a 409 count as delivered? Next: the migration and a replay test.</p>
           <ul class="c-files" aria-label="Original files in the packet">
-            <li>${FILE_ICON}<span>renewal-offer.pdf</span><em>412 KB</em></li>
-            <li>${FILE_ICON}<span>comparison.md</span><em>2.1 KB</em></li>
+            <li>${FILE_ICON}<span>retry-plan.md</span><em>3.4 KB</em></li>
+            <li>${FILE_ICON}<span>failing-run.log</span><em>18 KB</em></li>
           </ul>
         </article>
 
         <aside class="c-right" aria-label="Cross-assistant conversation">
           <div class="chat-card">
-            <div class="chat-head"><b class="chat-app">${CLAUDE_ICON}Claude</b><span>joe</span></div>
-            <p>“Send a packet to anna with both files. She’ll call the insurer tomorrow.”</p>
+            <div class="chat-head"><b class="chat-app">${CLAUDE_ICON}Claude Code</b><span>joe</span></div>
+            <p>“Send a packet to anna with the plan and the failing log. She’s finishing it in Codex.”</p>
           </div>
-          <div class="receipt-line"><span aria-hidden="true">✓</span><span>threadpacket_send · Car insurance renewal</span></div>
+          <div class="receipt-line"><span aria-hidden="true">✓</span><span>threadpacket_send · Webhook retry fix</span></div>
           <div class="chat-card pickup">
-            <div class="chat-head"><b class="chat-app">${OPENAI_ICON}ChatGPT</b><span>anna</span></div>
+            <div class="chat-head"><b class="chat-app">${OPENAI_ICON}Codex</b><span>anna</span></div>
             <p>“Continue the packet from joe.”</p>
           </div>
           <div class="chat-card">
-            <div class="chat-head"><b class="chat-app">${OPENAI_ICON}ChatGPT</b><span>reply</span></div>
-            <p>Joe chose Offer B (€640). I pulled policy #4419 from <code>renewal-offer.pdf</code> and wrote what to ask on the call.</p>
+            <div class="chat-head"><b class="chat-app">${OPENAI_ICON}Codex</b><span>reply</span></div>
+            <p>Found it in <code>failing-run.log</code>: the second delivery reuses event ID evt_829. Added the check and a test that replays it.</p>
           </div>
         </aside>
       </div>
