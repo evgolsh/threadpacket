@@ -31,6 +31,26 @@ Connect any supported MCP client to `https://threadpacket.com/mcp`:
 
 Hosted limits: free, up to 10 people per team, up to 25 MiB per file (10 files per packet, 256 MiB live per team), 7-day auto-delete. See [Privacy](https://threadpacket.com/privacy) and [llms.txt](https://threadpacket.com/llms.txt).
 
+## Common workflows
+
+### Move context and files between Claude Code and Codex
+
+Plan or implement in **Claude Code**, then switch to **Codex** or **Cursor** for a second pass or code review, or run **Hermes** on a Mac mini/VPS and pick up on a laptop. Instead of pasting summaries into scratch files or losing screenshots and logs:
+
+1. In Claude Code, say `"Send myself a packet with retry-plan.md and failing-run.log."`
+2. In Codex or Cursor, say `"Continue my packet."` It reads the structured brief (decisions, what was ruled out, constraints, next step) and opens the original files byte for byte.
+
+Full walkthrough: [Move context and files between Claude Code and Codex](https://threadpacket.com/guides/claude-code-to-codex).
+
+### Hand off Claude context and PDFs to ChatGPT
+
+Analyze a spec, contract, or set of PDFs in **Claude**, then continue in **ChatGPT** (your own account or a teammate's) without re-uploading files or re-explaining decisions:
+
+1. In Claude, say `"Send a packet to anna with spec.pdf and notes.md"` (or upload from your phone at `/packets` and attach by name).
+2. In ChatGPT, say `"Continue the packet from joe."` ChatGPT receives the brief and the original PDFs, and the sender sees when and in which assistant it was picked up.
+
+Full walkthrough: [Hand off Claude context and PDFs to ChatGPT](https://threadpacket.com/guides/claude-to-chatgpt).
+
 ## How it works
 
 When you ask your agent to send a packet, it writes a structured brief (purpose, decisions, constraints, next step, references, open questions) and attaches the files you choose. Threadpacket stores the brief and original bytes verbatim with a SHA-256 checksum per file. Packets can be addressed to yourself, to one teammate's username, or to `team`.
@@ -114,6 +134,7 @@ Private installs check `threadpacket.com` once a day for newer releases and disp
 
 ## Docs
 
+- [Guides](https://threadpacket.com/guides): [Claude Code to Codex](https://threadpacket.com/guides/claude-code-to-codex), [Claude to ChatGPT with PDFs](https://threadpacket.com/guides/claude-to-chatgpt), [Remote MCP OAuth 2.1 on Cloudflare Workers](https://threadpacket.com/guides/remote-mcp-oauth-cloudflare)
 - [Deploy and operations](docs/DEPLOY.md): setup safety, Deploy button, environment variables, rate limits
 - [Console](docs/CONSOLE.md): admin pages, member management, analytics, local run
 - [Development](docs/DEVELOPMENT.md): running tests and local development
