@@ -1,5 +1,6 @@
 /**
- * Page views of the control center's public pages, counted per day by page, source and country. There is no
+ * Page views of the control center's public pages, counted per day by page, source and country, and per UTC hour
+ * for the last 30 days. There is no
  * row per visit and nothing that identifies a visitor: no cookie, no IP address, no user agent.
  */
 
@@ -68,7 +69,7 @@ const PER_MINUTE = 600;
 let minuteNow = 0;
 let inMinute = 0;
 
-/** Adds one view to its day's count. Never throws: counting must not break the page. */
+/** Adds one view to its day's count and its hour's count. Never throws: counting must not break the page. */
 export async function countPageView(db: D1Database, v: PageView, now: Date = new Date()): Promise<void> {
   const minute = Math.floor(now.getTime() / 60_000);
   if (minute !== minuteNow) {
@@ -76,14 +77,22 @@ export async function countPageView(db: D1Database, v: PageView, now: Date = new
     inMinute = 0;
   }
   if (++inMinute > PER_MINUTE) return;
+  const day = now.toISOString().slice(0, 10);
   try {
-    await db
-      .prepare(
-        `INSERT INTO page_views (day, path, source, country, n) VALUES (?, ?, ?, ?, 1)
-         ON CONFLICT(day, path, source, country) DO UPDATE SET n = n + 1`,
-      )
-      .bind(now.toISOString().slice(0, 10), v.path, v.source, v.country)
-      .run();
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO page_views (day, path, source, country, n) VALUES (?, ?, ?, ?, 1)
+           ON CONFLICT(day, path, source, country) DO UPDATE SET n = n + 1`,
+        )
+        .bind(day, v.path, v.source, v.country),
+      db
+        .prepare(
+          `INSERT INTO page_view_hours (day, hour, path, source, country, n) VALUES (?, ?, ?, ?, ?, 1)
+           ON CONFLICT(day, hour, path, source, country) DO UPDATE SET n = n + 1`,
+        )
+        .bind(day, now.getUTCHours(), v.path, v.source, v.country),
+    ]);
   } catch {
     // Missing table or a D1 hiccup: the page was already served.
   }

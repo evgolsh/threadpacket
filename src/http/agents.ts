@@ -498,14 +498,14 @@ Threadpacket has no AI inside: it makes no model calls, and nothing you send is 
 - **Sign-ins:** the assistants you connected (the name each app gives) and their refresh tokens, stored as hashes. Access tokens are not stored.
 - **Pickups:** when each recipient's assistant picked a packet up, with that assistant's name, and when they first opened it in Packets. Kept until the packet is deleted.
 - **Activity:** which tool was called, when, by which username, and whether it worked. Not the content.
-${f.hosted ? "- **Page visits:** how many times each public page was opened each day, with the referring site and the country. No cookie, IP address or other identifier, so a visit cannot be traced to anyone.\n" : ""}- **Abuse limits:** when you sign in or create a team, a hash of your IP address, to slow down guessing. It is deleted after 10 minutes.
+${f.hosted ? "- **Page visits:** how many times each public page was opened each day and each hour, with the referring site and the country. No cookie, IP address or other identifier, so a visit cannot be traced to anyone.\n" : ""}- **Abuse limits:** when you sign in or create a team, a hash of your IP address, to slow down guessing. It is deleted after 10 minutes.
 
 ## How long
 
 - Packets are deleted ${days(f.days)} after they are sent by default (the sender can choose up to ${days(f.maxDays)}), or as soon as the sender revokes them; the stored rows are removed within 7 days after that.
 - Files nobody sent are deleted after 7 days.
 - Activity records are deleted after 30 days${f.hosted ? "; daily totals without usernames are kept" : ""}. Expired sign-ins are deleted every hour.
-${f.hosted ? "- Page visit counts are deleted after 400 days.\n" : ""}- Your username stays until you or your team's admin removes it.
+${f.hosted ? "- Hourly page visit counts are deleted after 30 days, daily counts after 400 days.\n" : ""}- Your username stays until you or your team's admin removes it.
 
 ## Who can see it
 

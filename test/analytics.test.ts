@@ -6,7 +6,7 @@ import { runCleanup } from "../src/cleanup";
 import { controlCenter, publicStats } from "../src/console/stats";
 import type { Env } from "../src/env";
 import { pruneRecords } from "../src/store/events";
-import { sourceOf } from "../src/store/pageviews";
+import { countPageView, sourceOf } from "../src/store/pageviews";
 import { rollUpDailyTotals } from "../src/store/totals";
 import { ORIGIN } from "./helpers";
 
@@ -93,6 +93,34 @@ describe("page views", () => {
       const res = await fetchAs(new Request(`${ORIGIN}${path}`));
       expect(res.headers.get("referrer-policy"), path).toBe("same-origin");
     }
+  });
+
+  it("adds each view to its UTC hour as well as its day", async () => {
+    const tag = `t${uid()}`;
+    const view = { path: "/connect", source: tag, country: "IE" };
+    await countPageView(env.DB, view, new Date("2030-01-15T14:05:00Z"));
+    await countPageView(env.DB, view, new Date("2030-01-15T14:55:00Z"));
+    await countPageView(env.DB, view, new Date("2030-01-15T15:10:00Z"));
+    const hours = (await env.DB.prepare("SELECT day, hour, path, country, n FROM page_view_hours WHERE source = ? ORDER BY hour").bind(tag).all()).results;
+    expect(hours).toEqual([
+      { day: "2030-01-15", hour: 14, path: "/connect", country: "IE", n: 2 },
+      { day: "2030-01-15", hour: 15, path: "/connect", country: "IE", n: 1 },
+    ]);
+    expect(await viewsFrom(tag)).toEqual([{ path: "/connect", n: 3 }]);
+  });
+
+  it("cleanup removes hourly page views after 30 days and keeps the daily ones", async () => {
+    const old = new Date(Date.now() - 31 * 86_400_000).toISOString().slice(0, 10);
+    const recent = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO page_view_hours (day, hour, path, source, country, n) VALUES (?, 9, '/', 'hours', '', 1)").bind(old),
+      env.DB.prepare("INSERT INTO page_view_hours (day, hour, path, source, country, n) VALUES (?, 9, '/', 'hours', '', 1)").bind(recent),
+      env.DB.prepare("INSERT INTO page_views (day, path, source, country, n) VALUES (?, '/', 'hours', '', 1)").bind(old),
+    ]);
+    expect((await pruneRecords(env.DB)).page_view_hours).toBeGreaterThanOrEqual(1);
+    const left = (await env.DB.prepare("SELECT day FROM page_view_hours WHERE source = 'hours'").all()).results;
+    expect(left).toEqual([{ day: recent }]);
+    expect(await viewsFrom("hours")).toEqual([{ path: "/", n: 1 }]);
   });
 
   it("cleanup removes page views older than 400 days", async () => {
@@ -274,7 +302,8 @@ describe("the privacy page", () => {
   it("lists page visits on the hosted service only", async () => {
     const hosted = await (await worker.fetch(new Request(`${ORIGIN}/privacy`), ctl, createExecutionContext())).text();
     expect(hosted).toContain("Page visits");
-    expect(hosted).toContain("deleted after 400 days");
+    expect(hosted).toContain("how many times each public page was opened each day and each hour");
+    expect(hosted).toContain("Hourly page visit counts are deleted after 30 days, daily counts after 400 days.");
     const own = await (await worker.fetch(new Request(`${ORIGIN}/privacy`), env as Env, createExecutionContext())).text();
     expect(own).not.toContain("Page visits");
   });

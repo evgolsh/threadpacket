@@ -63,13 +63,17 @@ Each action asks first on a page of its own, except Add, Run cleanup and Mark in
 
 The `events` table records, per request: tool calls (tool name, member, client, outcome code, time taken), MCP initialize (the client's announced name and version), refused tokens (the reason), sign-ins at `/authorize` (ok or wrong code), token grants, cleanup runs, web logins, Packets actions, and console actions. No arguments, titles, briefs, file names, codes or tokens. Events from requests without a valid token (refused tokens, wrong codes) are capped at 60 per minute per Worker isolate, so a flood cannot fill the table. Events are kept 30 days.
 
-On the control center, `page_views` counts the public pages (`/`, `/use-cases`, `/join`, `/connect`, `/login`, `/privacy`, `/terms`, `/contact`, `/about`, `/stats`) per day, page, source and country (`src/store/pageviews.ts`). There is no row per visit, and no cookie, IP address or user agent is stored. A view is counted only when a browser navigates to the page (`Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`), not a prefetch and not a known crawler or script, and the page answered 200 with HTML. The source is the `ref` or `utm_source` tag in the link (`/?ref=hn`), else the referring site's host, `self` for this site, or empty. Counting is capped at 600 views per minute per Worker isolate. Page views are kept 400 days.
+On the control center, `page_views` counts the public pages (`/`, `/use-cases`, `/join`, `/connect`, `/login`, `/privacy`, `/terms`, `/contact`, `/about`, `/stats`) per day, page, source and country (`src/store/pageviews.ts`). There is no row per visit, and no cookie, IP address or user agent is stored. A view is counted only when a browser navigates to the page (`Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`), not a prefetch and not a known crawler or script, and the page answered 200 with HTML. The source is the `ref` or `utm_source` tag in the link (`/?ref=hn`), else the referring site's host, `self` for this site, or empty. Counting is capped at 600 views per minute per Worker isolate. Page views are kept 400 days. `page_view_hours` keeps the same counts per UTC hour for 30 days, so a visit can be matched to the post or reply that brought it:
+
+```sql
+SELECT day, hour, source, path, SUM(n) AS n FROM page_view_hours WHERE day >= date('now', '-2 days') GROUP BY day, hour, source, path ORDER BY day, hour;
+```
 
 `daily_totals` keeps, per day, the outside teams created, packets sent, packets read, and users over the 7 days to that day (`src/store/totals.ts`). The hourly cleanup recomputes the last 3 days from `events` and fills any missing day of the last 30, so the history outlives the 30 days of events. The totals hold no usernames and are kept.
 
 `access_revocations` holds the revocations of the last 9 hours: an access token for that member and client issued at or before the revocation is refused (`src/auth/verify.ts`). Access tokens live 8 hours, so older rows do nothing and cleanup removes them.
 
-Cleanup (hourly, and from Ops) removes expired sign-in codes, refresh tokens that expired or were revoked more than 7 days ago, client registrations that never got a token within 7 days, ended console sessions and login limits, and page views older than 400 days. On the control center it then writes the daily totals.
+Cleanup (hourly, and from Ops) removes expired sign-in codes, refresh tokens that expired or were revoked more than 7 days ago, client registrations that never got a token within 7 days, ended console sessions and login limits, page views older than 400 days, and hourly page views older than 30 days. On the control center it then writes the daily totals.
 
 ## Local run
 
