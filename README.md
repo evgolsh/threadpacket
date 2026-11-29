@@ -29,7 +29,7 @@ Connect any supported MCP client to `https://threadpacket.com/mcp`:
 2. **Try it on your own.** Say `"Send myself a packet."` in one agent, then `"Continue my packet."` in another.
 3. **Invite a teammate or partner (optional).** Say `"Invite anna to Threadpacket."` and share the one-time link. Then `"Send a packet to anna with the two PDFs."` and she says `"Continue the packet from joe."`
 
-Hosted limits: free, up to 10 people per team, up to 25 MiB per file (10 files per packet, 256 MiB live per team), deleted after 7 days by default (30 days max). See [Privacy](https://threadpacket.com/privacy) and [llms.txt](https://threadpacket.com/llms.txt).
+Hosted limits: free, up to 10 people per team, up to 25 MiB per file (10 files per packet, 256 MiB live per team), 7-day auto-delete. See [Privacy](https://threadpacket.com/privacy) and [llms.txt](https://threadpacket.com/llms.txt).
 
 ## How it works
 

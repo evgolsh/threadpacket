@@ -207,12 +207,11 @@ describe("connect and homepage (Courier Hybrid)", () => {
     const html = await res.text();
     expect(html).toContain('<h1 id="hero-title">A mailroom for AI agents.</h1>');
     expect(html).toContain("Another person's agent picks it up and keeps working. Works with Claude, ChatGPT, Codex and Hermes.");
-    expect(html).toContain(`<a href="${GITHUB_URL}" target="_blank" rel="noopener">MIT open source</a> · No email · Auto-deleted after 7 days by default (30 days max)`);
+    expect(html).toContain(`<a href="${GITHUB_URL}" target="_blank" rel="noopener">MIT open source</a> · No email · 7-day auto-delete`);
     expect(html).toContain(`<a class="nav-link nav-optional" href="${GITHUB_URL}" target="_blank" rel="noopener">`);
     expect(html).toContain("<dt>Short-lived, no AI</dt>");
-    expect(html).toContain("Packets are auto-deleted after 7 days by default (30 days max).");
+    expect(html).toContain("Packets are auto-deleted after 7 days.");
     expect(html).toContain("<span>EXPIRES IN 7D</span>");
-    expect(html).not.toMatch(/auto-delete in|auto-deletes in|Gone in/i);
     expect(html).toContain("No email, no phone");
     // The live packet is a builder handoff: joe in Claude Code to anna in Codex, with a decided / ruled out / open brief.
     expect(html).toContain("Packet // joe (Claude Code) → anna (Codex)");

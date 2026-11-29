@@ -1,4 +1,4 @@
-import { PRIVATE_DEFAULT_EXPIRY_HOURS, PRIVATE_MAX_EXPIRY_HOURS, type Config } from "../env";
+import { PRIVATE_DEFAULT_EXPIRY_HOURS, type Config } from "../env";
 import { BASE_CSS, FAVICON_LINK, FILE_ICON, FONT_PRELOAD, REG_TICKS } from "./style";
 import { DEPLOY_PATH, GITHUB_URL, PAGE_HEADER_CSS, pageFooter, pageHeader } from "./header";
 import { CLAUDE_ICON, GITHUB_ICON, OPENAI_ICON } from "./assistant-icons";
@@ -116,7 +116,7 @@ export function useCasesPage(cfg: Config, opts: { active?: boolean; signedIn?: b
   const open = cfg.mode === "control" && active;
   const ttlHours = open ? cfg.defaultExpiryHours : PRIVATE_DEFAULT_EXPIRY_HOURS;
   const ttl = days(ttlHours);
-  const retention = `after ${ttl} by default (${days(open ? cfg.maxExpiryHours : PRIVATE_MAX_EXPIRY_HOURS)} max)`;
+  const ttlDays = Math.round(ttlHours / 24);
   const heroActions = open && opts.signedIn
     ? `<a class="site-button primary" href="/packets">Dashboard <span aria-hidden="true">→</span></a><a class="site-button" href="/connect">Assistant setup</a>`
     : open
@@ -127,7 +127,7 @@ export function useCasesPage(cfg: Config, opts: { active?: boolean; signedIn?: b
     : "";
 
   const description =
-    "Send a brief and original files from your AI assistant to someone else’s across Claude, ChatGPT, Codex, and Hermes. No email or phone number needed, and packets are auto-deleted after 7 days by default (30 days max).";
+    "Send a brief and original files from your AI assistant to someone else’s across Claude, ChatGPT, Codex, and Hermes. No email or phone number needed, and packets are auto-deleted after 7 days.";
 
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -160,7 +160,7 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
         <label for="stage-live">Live packet</label>
         <label for="stage-install">Self-host (Cloudflare)</label>
       </div>
-      <span class="stage-caption"><a href="${GITHUB_URL}" target="_blank" rel="noopener">MIT open source</a> · ${open ? "No email · " : ""}Auto-deleted ${esc(retention)}</span>
+      <span class="stage-caption"><a href="${GITHUB_URL}" target="_blank" rel="noopener">MIT open source</a> · ${open ? "No email · " : ""}${ttlDays}-day auto-delete</span>
     </div>
 
     <div class="courier-window pane-live">
@@ -195,7 +195,7 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
           <div class="c-meta">
             <span>FROM: joe</span>
             <span>TO: anna</span>
-            <span>EXPIRES IN ${Math.round(ttlHours / 24)}D</span>
+            <span>EXPIRES IN ${ttlDays}D</span>
           </div>
           <h2>Webhook retry fix</h2>
           <p class="c-brief"><strong>Decided:</strong> retry failed webhooks 3 times with backoff, keyed by event ID so nothing runs twice. <strong>Ruled out:</strong> a queue service for one endpoint. <strong>Open:</strong> should a 409 count as delivered? Next: the migration and a replay test.</p>
@@ -268,7 +268,7 @@ npm run setup -- --members=tim,tom</code></pre>
     </div>
     <div class="fact">
       <dt>Short-lived, no AI</dt>
-      <dd>Packets are auto-deleted ${esc(retention)}. Threadpacket makes no model calls.</dd>
+      <dd>Packets are auto-deleted after ${esc(ttl)}. Threadpacket makes no model calls.</dd>
     </div>
   </dl>
 </main>${pageFooter({ active, mode: cfg.mode, signedIn: opts.signedIn })}</body></html>`;
