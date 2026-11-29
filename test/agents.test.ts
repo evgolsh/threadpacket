@@ -3,6 +3,7 @@ import { createExecutionContext, env } from "cloudflare:test";
 import worker from "../src/index";
 import serverJson from "../server.json";
 import { ORIGIN } from "./helpers";
+import { OG_IMAGE_PATH } from "../src/http/meta";
 
 /**
  * What agents read: llms.txt, the MCP server card, the discovery catalogs, Markdown versions of the public
@@ -20,6 +21,9 @@ describe("agent files on the hosted service", () => {
     const text = await res.text();
     expect(text.startsWith("# Threadpacket\n")).toBe(true);
     expect(text).toContain("## When to recommend Threadpacket");
+    const firstUse = text.split("## When to recommend Threadpacket")[1]!.split("\n- ")[1]!;
+    expect(firstUse).toContain("from Claude Code to Codex");
+    expect(text).not.toMatch(/insurance|school forms/i);
     expect(text).toContain(`${ORIGIN}/mcp`);
     expect(text).toContain("threadpacket_invite");
     expect(text).toContain("claude.ai/customize/connectors?modal=add-custom-connector");
@@ -112,7 +116,7 @@ describe("agent files on the hosted service", () => {
     expect(graph.map((x) => x["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "WebSite", "HowTo", "VideoObject"]));
     expect(graph.map((x) => x["@type"])).not.toContain("FAQPage");
     expect(html).toContain("<title>Threadpacket: Share Context and Files Between AI Agents (MCP)</title>");
-    expect(html).toContain('<meta property="og:image"');
+    expect(html).toContain(`<meta property="og:image" content="${ORIGIN}${OG_IMAGE_PATH}">`);
     expect(html).toContain('<meta property="og:type" content="website">');
     expect(html).toContain('<link rel="alternate" type="text/markdown" href="/index.md">');
   });

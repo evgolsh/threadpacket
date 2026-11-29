@@ -35,19 +35,21 @@ Hosted limits: free, up to 10 people per team, up to 25 MiB per file (10 files p
 
 ### Move context and files between Claude Code and Codex
 
-Plan or implement in **Claude Code**, then switch to **Codex** or **Cursor** for a second pass or code review, or run **Hermes** on a Mac mini/VPS and pick up on a laptop. Instead of pasting summaries into scratch files or losing screenshots and logs:
+One agent finishes a step in **Claude Code**. The next one picks it up in **Codex** or **Cursor**.
 
-1. In Claude Code, say `"Send myself a packet with retry-plan.md and failing-run.log."`
-2. In Codex or Cursor, say `"Continue my packet."` It reads the structured brief (decisions, what was ruled out, constraints, next step) and opens the original files byte for byte.
+1. In Claude Code, say `"Send myself a packet with retry-plan.md and failing-run.log."` It writes the brief: what was decided, what was ruled out, what is still open, and the next step.
+2. In Codex, say `"Continue my packet."` It reads the brief and opens the original files.
+
+The same works from **Hermes** on a Mac mini to Claude Code on a laptop.
 
 Full walkthrough: [Move context and files between Claude Code and Codex](https://threadpacket.com/guides/claude-code-to-codex).
 
 ### Hand off Claude context and PDFs to ChatGPT
 
-Analyze a spec, contract, or set of PDFs in **Claude**, then continue in **ChatGPT** (your own account or a teammate's) without re-uploading files or re-explaining decisions:
+You worked through a spec in **Claude**. A teammate continues in **ChatGPT**, with no re-uploads and no re-explaining.
 
-1. In Claude, say `"Send a packet to anna with spec.pdf and notes.md"` (or upload from your phone at `/packets` and attach by name).
-2. In ChatGPT, say `"Continue the packet from joe."` ChatGPT receives the brief and the original PDFs, and the sender sees when and in which assistant it was picked up.
+1. In Claude, say `"Send a packet to anna with spec.pdf and api-notes.md."`
+2. In ChatGPT, anna says `"Continue the packet from joe."` She gets the brief and the original PDFs. You see when she picked it up.
 
 Full walkthrough: [Hand off Claude context and PDFs to ChatGPT](https://threadpacket.com/guides/claude-to-chatgpt).
 

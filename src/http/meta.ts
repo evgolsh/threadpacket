@@ -5,6 +5,9 @@ import type { Config } from "../env";
  * the <head> tags that point agents and link previews at the right things, and Claude's install link.
  */
 
+/** The link-preview image. Raise v whenever docs/og.png is re-rendered, so link previews fetch the new image. */
+export const OG_IMAGE_PATH = "/img/og.png?v=2";
+
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The link that opens Claude's "Add custom connector" dialog with the name and address filled in. */
@@ -42,7 +45,7 @@ export function socialMeta(cfg: Config, title: string, description: string, path
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:url" content="${esc(url)}">`,
-    `<meta property="og:image" content="${esc(cfg.publicUrl)}/img/og.png">`,
+    `<meta property="og:image" content="${esc(cfg.publicUrl)}${OG_IMAGE_PATH}">`,
     `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ].join("");

@@ -26,12 +26,12 @@ const og = `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}
   .pills { display:flex; gap:14px; font:500 19px var(--mono); }
   .pills span { padding:7px 15px; border:1px solid var(--line); border-radius:999px; background:var(--ground); color:var(--ink); }
 </style></head><body><div class="stage"><div class="card">
-  <div class="stamp"><span>Packet // Claude → ChatGPT · Codex · Hermes</span><span>threadpacket.com</span></div>
+  <div class="stamp"><span>Packet // Claude Code → Codex · ChatGPT · Hermes</span><span>threadpacket.com</span></div>
   <div class="body">
     <div class="brand">${BRAND_ICON}<span>Threadpacket</span></div>
-    <h1>From your AI to theirs.</h1>
-    <p>Send a prepared brief and original files from your assistant to someone else’s.</p>
-    <div class="pills"><span>No email required</span><span>No phone number</span><span>7-day auto-delete</span></div>
+    <h1>A mailroom for AI agents.</h1>
+    <p>Your agent packs a brief and the original files. Another person’s agent picks it up and keeps working.</p>
+    <div class="pills"><span>MIT open source</span><span>No email</span><span>Short-lived packets</span></div>
   </div>
 </div></div></body></html>`;
 
@@ -64,7 +64,8 @@ const profile = mkdtempSync(join(tmpdir(), "threadpacket-images-"));
 
 const shot = (page, out, w, h, transparent = false) =>
   new Promise((resolve, reject) => {
-    const args = ["--headless=new", `--user-data-dir=${profile}`, "--hide-scrollbars", "--no-first-run", "--force-color-profile=srgb",
+    // preferredColorScheme=1 renders the light theme even when the machine is in dark mode.
+    const args = ["--headless=new", `--user-data-dir=${profile}`, "--hide-scrollbars", "--no-first-run", "--force-color-profile=srgb", "--blink-settings=preferredColorScheme=1",
       "--virtual-time-budget=3000", ...(transparent ? ["--default-background-color=00000000"] : []), `--window-size=${w},${h}`,
       `--screenshot=${out}`, `${base}${page}`];
     const p = spawn(CHROME, args, { stdio: ["ignore", "ignore", "pipe"] });
