@@ -109,7 +109,9 @@ describe("agent files on the hosted service", () => {
     const ld = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)?.[1];
     expect(ld).toBeTruthy();
     const graph = JSON.parse(ld!)["@graph"] as any[];
-    expect(graph.map((x) => x["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "WebSite", "FAQPage"]));
+    expect(graph.map((x) => x["@type"])).toEqual(expect.arrayContaining(["Organization", "SoftwareApplication", "WebSite", "HowTo", "VideoObject"]));
+    expect(graph.map((x) => x["@type"])).not.toContain("FAQPage");
+    expect(html).toContain("<title>Threadpacket: Share Context and Files Between AI Agents (MCP)</title>");
     expect(html).toContain('<meta property="og:image"');
     expect(html).toContain('<meta property="og:type" content="website">');
     expect(html).toContain('<link rel="alternate" type="text/markdown" href="/index.md">');
@@ -135,8 +137,42 @@ describe("agent files on the hosted service", () => {
     expect(robots).toContain("Disallow: /packets");
     expect(robots).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
     const sitemap = await (await get(hosted, "/sitemap.xml")).text();
-    expect(sitemap).toContain(`<loc>${ORIGIN}/</loc>`);
-    expect(sitemap).toContain(`<loc>${ORIGIN}/privacy</loc>`);
+    for (const p of ["/", "/connect", "/guides", "/guides/claude-code-to-codex", "/guides/claude-to-chatgpt", "/guides/remote-mcp-oauth-cloudflare", "/about", "/privacy", "/terms", "/contact"]) {
+      expect(sitemap, p).toContain(`<loc>${ORIGIN}${p}</loc>`);
+    }
+    for (const bad of ["/join", "/llms.txt", "/index.md", "/connect.md", "/agents.md", "/auth.md"]) {
+      expect(sitemap, bad).not.toContain(`<loc>${ORIGIN}${bad}</loc>`);
+    }
+  });
+
+  it("serves indexable SEO guide pages in HTML and Markdown, with TechArticle schema and no em dashes", async () => {
+    const indexRes = await get(hosted, "/guides");
+    expect(indexRes.status).toBe(200);
+    expect(indexRes.headers.get("referrer-policy")).toBe("same-origin");
+    const indexHtml = await indexRes.text();
+    expect(indexHtml).toContain("/guides/claude-code-to-codex");
+    expect(indexHtml).toContain("/guides/claude-to-chatgpt");
+    expect(indexHtml).toContain("/guides/remote-mcp-oauth-cloudflare");
+    expect(indexHtml).not.toContain("—");
+    expect((await get(hosted, "/guides.md")).status).toBe(200);
+
+    for (const slug of ["claude-code-to-codex", "claude-to-chatgpt", "remote-mcp-oauth-cloudflare"]) {
+      const path = `/guides/${slug}`;
+      const res = await get(hosted, path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get("referrer-policy"), path).toBe("same-origin");
+      const html = await res.text();
+      expect(html, path).toContain(`<link rel="canonical" href="${ORIGIN}${path}">`);
+      expect(html, path).toContain('"@type":"TechArticle"');
+      expect(html, path).not.toContain("—");
+      expect(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, ""), path).not.toContain("<script");
+      const md = await get(hosted, `${path}.md`);
+      expect(md.status, `${path}.md`).toBe(200);
+      expect(md.headers.get("content-type"), `${path}.md`).toContain("text/markdown");
+      expect((await get(env, path)).headers.get("location"), path).toBe(`https://threadpacket.com${path}`);
+    }
+    expect((await get(hosted, "/guides/no-such-guide")).status).toBe(404);
+    expect((await get(hosted, "/guides/no-such-guide.md")).status).toBe(404);
   });
 
   it("has a contact page, Markdown twins for /join and /contact, and auth.md starts with its heading", async () => {

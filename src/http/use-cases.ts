@@ -126,16 +126,17 @@ export function useCasesPage(cfg: Config, opts: { active?: boolean; signedIn?: b
     ? `<p class="hero-setup-note">Deployed this server? <a href="/console/setup">Complete initial setup ↗</a></p>`
     : "";
 
+  const title = "Threadpacket: Share Context and Files Between AI Agents (MCP)";
   const description =
-    "Send a brief and original files from your AI assistant to someone else’s across Claude, ChatGPT, Codex, and Hermes. No email or phone number needed, and packets are auto-deleted after 7 days.";
+    "Send a brief and original files between Claude Code, Codex, Cursor, Claude, ChatGPT, and Hermes. Free, open-source MCP server. No email, 7-day auto-delete.";
 
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Threadpacket: from your AI to theirs</title>
+<title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="keywords" content="Threadpacket, MCP server, send files to another AI assistant, share Claude context with ChatGPT, AI assistant packet">
+<meta name="keywords" content="Threadpacket, MCP server, hand off Claude Code to Codex, share context between Claude and ChatGPT, send files between AI agents, remote MCP OAuth, Model Context Protocol">
 <link rel="canonical" href="${esc(cfg.publicUrl)}/">
-${discoveryHead(cfg, "/")}${socialMeta(cfg, "Threadpacket: from your AI to theirs", description, "/")}
+${discoveryHead(cfg, "/")}${socialMeta(cfg, title, description, "/")}
 ${FAVICON_LINK}${FONT_PRELOAD}
 ${homeJsonLd(cfg)}
 <style>${BASE_CSS}${PAGE_HEADER_CSS}${PAGE_CSS}</style></head><body>

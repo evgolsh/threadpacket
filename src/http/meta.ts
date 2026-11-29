@@ -22,6 +22,8 @@ export function markdownTwin(cfg: Config, path: string): string | null {
   if (path === "/about") return hosted ? "/about.md" : null;
   if (path === "/contact") return hosted ? "/contact.md" : null;
   if (path === "/join") return hosted ? "/join.md" : null;
+  if (path === "/guides") return hosted ? "/guides.md" : null;
+  if (/^\/guides\/[a-z0-9-]+$/.test(path)) return hosted ? `${path}.md` : null;
   return null;
 }
 

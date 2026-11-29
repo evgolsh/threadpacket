@@ -95,7 +95,7 @@ export function pageFooter(opts: HeaderOpts = {}): string {
     return `<footer class="site-footer site-width"><p>Threadpacket · Ephemeral packets on your Cloudflare account.</p>
     <nav aria-label="Footer">${links}</nav></footer>`;
   }
-  const links = `${active ? `<a href="/connect">${opts.signedIn ? "Assistant setup" : "Get started"}</a>` : ""}${appLink(opts.signedIn)}<a href="/#install">Self-host</a><a href="/llms.txt">llms.txt</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>`;
+  const links = `${active ? `<a href="/connect">${opts.signedIn ? "Assistant setup" : "Get started"}</a>` : ""}${appLink(opts.signedIn)}<a href="/guides">Guides</a><a href="/#install">Self-host</a><a href="/llms.txt">llms.txt</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="${GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>`;
   return `<footer class="site-footer site-width"><p>Threadpacket · Ephemeral packets between AI assistants.</p>
     <nav aria-label="Footer">${links}</nav></footer>`;
 }

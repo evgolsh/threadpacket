@@ -485,10 +485,10 @@ export function connectPage(cfg: Config, nonce: string, opts: { needsSetup?: boo
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect Threadpacket</title>
-<meta name="description" content="Add Threadpacket to Claude, Codex and ChatGPT, then send packets between them.">
+<title>Connect Threadpacket MCP to Claude, Codex, ChatGPT, and Hermes</title>
+<meta name="description" content="Connect the Threadpacket remote MCP server to Claude, ChatGPT, Claude Code, Codex, Cursor, or Hermes in under a minute. No email required.">
 <link rel="canonical" href="${esc(cfg.publicUrl)}/connect">
-${discoveryHead(cfg, "/connect")}${socialMeta(cfg, "Connect an assistant to Threadpacket", "Add Threadpacket to Claude, ChatGPT, Codex, Claude Code or Hermes.", "/connect")}
+${discoveryHead(cfg, "/connect")}${socialMeta(cfg, "Connect Threadpacket MCP to Claude, Codex, ChatGPT, and Hermes", "Connect the Threadpacket remote MCP server to Claude, ChatGPT, Claude Code, Codex, Cursor, or Hermes in under a minute.", "/connect")}
 <script nonce="${nonce}">document.documentElement.classList.add("js");</script>
 ${FAVICON_LINK}
 ${FONT_PRELOAD}

@@ -4,8 +4,10 @@
  * row per visit and nothing that identifies a visitor: no cookie, no IP address, no user agent.
  */
 
+import { GUIDE_PATHS } from "../http/guides";
+
 /** The pages that are counted. Nothing else is: not invitations, Packets, the console, files or sign-in steps. */
-export const COUNTED_PAGES: ReadonlySet<string> = new Set(["/", "/use-cases", "/join", "/connect", "/login", "/privacy", "/terms", "/contact", "/about", "/stats"]);
+export const COUNTED_PAGES: ReadonlySet<string> = new Set(["/", "/use-cases", "/join", "/connect", "/login", "/privacy", "/terms", "/contact", "/about", "/stats", ...GUIDE_PATHS]);
 
 export interface PageView {
   path: string;

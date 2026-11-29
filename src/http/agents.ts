@@ -10,6 +10,7 @@ import { GITHUB_URL, PAGE_HEADER_CSS, pageFooter, pageHeader } from "./header";
 import { hosts, type Host } from "./connect";
 import { BASE_CSS, FAVICON_LINK, FONT_PRELOAD } from "./style";
 import { claudeInstallLink, discoveryHead, markdownTwin, socialMeta } from "./meta";
+import { GUIDE_PATHS, GUIDES, guideBySlug, guideJsonLd, guidesIndexMd } from "./guides";
 
 export { claudeInstallLink };
 
@@ -36,10 +37,11 @@ const REPRESENTATIVE_QUERIES = [
 const KEYWORDS = [
   "Threadpacket",
   "MCP server",
-  "send files to another AI assistant",
+  "hand off Claude Code to Codex",
   "share Claude context with ChatGPT",
-  "AI assistant handoff",
-  "family file sharing with AI assistants",
+  "send files between AI agents",
+  "remote MCP OAuth",
+  "Claude Code Codex Cursor Hermes",
   "Model Context Protocol",
 ];
 
@@ -196,6 +198,7 @@ ${PRIVATE_INSTALL}
 - [Homepage as Markdown](${f.site}/index.md)
 - [Assistant setup index](${f.site}/connect/llms.txt): only the setup steps, per assistant
 - [Create a team](${f.site}/join.md)
+- [Guides](${f.site}/guides): walkthroughs for Claude Code to Codex, Claude to ChatGPT, and remote MCP OAuth on Cloudflare
 - [Privacy](${f.site}/privacy.md) · [Terms](${f.site}/terms.md) · [About](${f.site}/about.md) · [Contact](${f.site}/contact.md)
 - [Source code](${GITHUB_URL}) · [Install guide for coding agents](${GITHUB_URL}/blob/main/llms-install.md)
 - [Everything in one file](${f.site}/llms-full.txt)
@@ -551,7 +554,7 @@ ${ABSTRACT}
 
 ## Why it exists
 
-People now do real work in AI assistants: sorting out a tax question, comparing insurance offers, drafting a reply to a client. Then someone else has to finish it, and they use a different assistant. Without Threadpacket that means pasting a summary into a messenger, sending the PDFs separately, and explaining it all again. Threadpacket lets one assistant send a packet to the other with the brief and the original files, so the next person picks up the thread right where you stopped.
+People now do real work across several AI agents: planning in Claude Code and finishing in Codex or Cursor, running Hermes on a Mac mini and picking up on a laptop, or handing a researched brief and PDFs to a teammate or partner in Claude or ChatGPT. Without Threadpacket that means pasting summaries into a messenger, downloading and re-uploading files, and re-explaining what was decided. Threadpacket lets one agent send a packet to the next with the brief and the original files, so the next agent picks up right where you stopped.
 
 ## How it is built
 
@@ -762,7 +765,7 @@ export function homeJsonLd(cfg: Config): string {
     operatingSystem: "Web",
     serviceType: "MCP server",
     keywords: KEYWORDS.join(", "),
-    featureList: ["Send a packet of notes and original files to another person's AI assistant", "Works across Claude, ChatGPT, Codex, Claude Code and Hermes", "No AI model calls, no API keys", "Packets expire and can be revoked", "Open source, self-hostable on Cloudflare"],
+    featureList: ["Send a brief and original files between AI agents", "Works across Claude Code, Codex, Cursor, Claude, ChatGPT and Hermes", "No AI model calls, no API keys", "7-day auto-delete and instant revocation", "Open source (MIT), self-hostable on Cloudflare"],
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     license: "https://opensource.org/licenses/MIT",
     softwareHelp: { "@type": "CreativeWork", url: `${f.site}/connect` },
@@ -773,23 +776,19 @@ export function homeJsonLd(cfg: Config): string {
   const site = { "@type": "WebSite", "@id": `${f.site}/#website`, name: "Threadpacket", url: `${f.site}/`, publisher: { "@id": `${f.site}/#organization` } };
   const howTo = {
     "@type": "HowTo",
-    name: "Send files and instructions to someone else's AI assistant with Threadpacket",
-    totalTime: "PT5M",
+    name: "Hand off context and files between AI agents with Threadpacket",
+    totalTime: "PT2M",
     step: [
-      { "@type": "HowToStep", name: "Add Threadpacket to your assistant", text: "Add Threadpacket to Claude, ChatGPT or another assistant.", url: `${f.site}/connect` },
-      { "@type": "HowToStep", name: "Create your team", text: "On the sign-in page that opens, choose Create a team, then pick your username, and a team name if you like.", url: `${f.site}/join` },
-      { "@type": "HowToStep", name: "Invite your partner", text: "Ask your assistant to invite them, and send them the invitation link." },
-      { "@type": "HowToStep", name: "Send a packet", text: "Say “send a packet to anna with the PDFs”. She says “continue the packet from joe”." },
+      { "@type": "HowToStep", name: "Add Threadpacket to your AI agents", text: "Connect Threadpacket MCP in Claude Code, Codex, Cursor, Claude, ChatGPT, or Hermes.", url: `${f.site}/connect` },
+      { "@type": "HowToStep", name: "Create your team on sign-in", text: "Choose Create a team on the OAuth sign-in page, pick a username, and save your access code once." },
+      { "@type": "HowToStep", name: "Send a packet with brief and files", text: "Ask your agent to send a packet to yourself or a teammate with the original files." },
+      { "@type": "HowToStep", name: "Continue in the next agent", text: "Say “Continue my packet” or “Continue the packet from joe” in the receiving agent." },
     ],
-  };
-  const questions = {
-    "@type": "FAQPage",
-    mainEntity: faq(cfg).map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") } })),
   };
   const video = {
     "@type": "VideoObject",
-    name: "Threadpacket demo: install, connect, send and continue",
-    description: "A packet with a brief and two files sent from Claude Cowork on a Mac and continued in ChatGPT on Windows, in 29 seconds. The video has no sound.",
+    name: "Threadpacket demo: deploy, connect, send and continue",
+    description: "29-second walkthrough showing a private Threadpacket MCP server deployed on Cloudflare, connecting assistants, and sending and continuing a packet with files.",
     contentUrl: `${f.site}/demo/threadpacket-demo.mp4`,
     embedUrl: `${f.site}/#walkthrough`,
     thumbnailUrl: `${f.site}/img/og.png`,
@@ -797,7 +796,7 @@ export function homeJsonLd(cfg: Config): string {
     duration: "PT29S",
     publisher: { "@id": `${f.site}/#organization` },
   };
-  const json = JSON.stringify({ "@context": "https://schema.org", "@graph": [org, app, site, howTo, video, questions] });
+  const json = JSON.stringify({ "@context": "https://schema.org", "@graph": [org, app, site, howTo, video] });
   return `<script type="application/ld+json">${json.replace(/</g, "\\u003c")}</script>`;
 }
 
@@ -824,8 +823,15 @@ function markdownFor(cfg: Config, mdPath: string): string | null {
       return authMd(cfg);
     case "/llms.md":
       return llmsTxt(cfg);
-    default:
+    case "/guides.md":
+      return hosted ? guidesIndexMd(cfg) : null;
+    default: {
+      if (hosted && mdPath.startsWith("/guides/") && mdPath.endsWith(".md")) {
+        const g = guideBySlug(mdPath.slice("/guides/".length, -".md".length));
+        if (g) return g.body(cfg);
+      }
       return null;
+    }
   }
 }
 
@@ -878,7 +884,8 @@ export function robotsTxt(cfg: Config): string {
 }
 
 export function sitemapXml(cfg: Config, lastmod: string | null): string {
-  const paths = ["/", "/connect", "/join", "/privacy", "/terms", "/about", "/contact", "/llms.txt", "/agents.md", "/auth.md", "/index.md", "/connect.md"];
+  // Only indexable HTML pages: never noindex pages (/join) or Markdown/text twins (discovered via Link headers and llms.txt).
+  const paths = ["/", "/connect", ...GUIDE_PATHS, "/about", "/privacy", "/terms", "/contact"];
   const mod = lastmod ? `<lastmod>${lastmod.slice(0, 10)}</lastmod>` : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -955,15 +962,15 @@ const PROSE_CSS = `
 `;
 
 /** An HTML page from Markdown, with the site's header and footer. */
-export function prosePage(cfg: Config, title: string, md: string, path: string, opts: { updated?: string; signedIn?: boolean } = {}): string {
-  const { updated, signedIn } = opts;
+export function prosePage(cfg: Config, title: string, md: string, path: string, opts: { updated?: string; signedIn?: boolean; jsonLd?: string } = {}): string {
+  const { updated, signedIn, jsonLd } = opts;
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escHtml(title)}</title>
 <meta name="description" content="${escHtml(/^description: (.*)$/m.exec(md)?.[1] ?? title)}">
 <link rel="canonical" href="${escHtml(cfg.publicUrl)}${path}">
 ${discoveryHead(cfg, path)}${socialMeta(cfg, title, /^description: (.*)$/m.exec(md)?.[1] ?? title, path)}
-${FAVICON_LINK}${FONT_PRELOAD}
+${FAVICON_LINK}${FONT_PRELOAD}${jsonLd ? `\n${jsonLd}` : ""}
 <style>${BASE_CSS}${PAGE_HEADER_CSS}${PROSE_CSS}</style></head><body>
 ${pageHeader("use-cases", { active: true, mode: cfg.mode, signedIn })}
 <main id="main" class="site-width"><article class="prose">${renderMarkdown(md)}${updated ? `<p class="updated">Last updated ${escHtml(updated)}.</p>` : ""}</article></main>
@@ -1023,7 +1030,7 @@ export function agentRoutes(): Hono<{ Bindings: Env; Variables: Vars }> {
     if (cfg.mode === "control") parts.push(aboutMd(cfg));
     return new Response(parts.join("\n\n---\n\n"), { headers: TEXT_HEADERS });
   });
-  for (const p of ["/index.md", "/connect.md", "/privacy.md", "/terms.md", "/about.md", "/contact.md", "/join.md", "/agents.md", "/auth.md", "/llms.md"]) {
+  for (const p of ["/index.md", "/connect.md", "/privacy.md", "/terms.md", "/about.md", "/contact.md", "/join.md", "/agents.md", "/auth.md", "/llms.md", "/guides.md", ...GUIDES.map((g) => `${g.path}.md`)]) {
     app.get(p, (c) => md(markdownFor(c.get("cfg"), p)) ?? c.notFound());
   }
   // A focused index for one section: an agent helping someone connect needs only this.
@@ -1107,6 +1114,18 @@ export function agentRoutes(): Hono<{ Bindings: Env; Variables: Vars }> {
     const cfg = c.get("cfg");
     if (cfg.mode !== "control") return c.redirect(`${CONTROL_CENTER_URL}/about`, 302);
     return new Response(prosePage(cfg, "About · Threadpacket", aboutMd(cfg), "/about", { signedIn: hasSessionCookie(c.req.header("cookie")) }), { headers: PROSE_HEADERS });
+  });
+  app.get("/guides", (c) => {
+    const cfg = c.get("cfg");
+    if (cfg.mode !== "control") return c.redirect(`${CONTROL_CENTER_URL}/guides`, 302);
+    return new Response(prosePage(cfg, "Guides: Hand Off Context and Files Between AI Agents · Threadpacket", guidesIndexMd(cfg), "/guides", { signedIn: hasSessionCookie(c.req.header("cookie")) }), { headers: PROSE_HEADERS });
+  });
+  app.get("/guides/:slug", (c) => {
+    const cfg = c.get("cfg");
+    const g = guideBySlug(c.req.param("slug"));
+    if (!g) return c.notFound();
+    if (cfg.mode !== "control") return c.redirect(`${CONTROL_CENTER_URL}${g.path}`, 302);
+    return new Response(prosePage(cfg, g.title, g.body(cfg), g.path, { updated: g.updated, signedIn: hasSessionCookie(c.req.header("cookie")), jsonLd: guideJsonLd(cfg, g) }), { headers: PROSE_HEADERS });
   });
   return app;
 }
