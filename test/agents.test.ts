@@ -223,7 +223,7 @@ describe("agent files on the hosted service", () => {
   it("the homepage graph describes the demo video", async () => {
     const html = await (await get(hosted, "/")).text();
     const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)![1]!)["@graph"] as any[];
-    expect(graph.find((x) => x["@type"] === "VideoObject")).toMatchObject({ contentUrl: `${ORIGIN}/demo/threadpacket-demo.mp4`, duration: "PT29S" });
+    expect(graph.find((x) => x["@type"] === "VideoObject")).toMatchObject({ contentUrl: `${ORIGIN}/demo/threadpacket-demo.mp4`, uploadDate: "2026-11-11T00:00:00Z", duration: "PT29S" });
   });
 
   it("answers OpenAI's domain check with exactly the token, and 404 while none is set", async () => {

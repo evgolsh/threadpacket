@@ -792,7 +792,7 @@ export function homeJsonLd(cfg: Config): string {
     contentUrl: `${f.site}/demo/threadpacket-demo.mp4`,
     embedUrl: `${f.site}/#walkthrough`,
     thumbnailUrl: `${f.site}${OG_IMAGE_PATH}`,
-    uploadDate: "2026-11-11",
+    uploadDate: "2026-11-11T00:00:00Z",
     duration: "PT29S",
     publisher: { "@id": `${f.site}/#organization` },
   };
