@@ -54,7 +54,7 @@ writeFileSync("test/fixtures/test-private-jwk.json", JSON.stringify(priv, null, 
 
 ## Preview image and icon
 
-`npm run images` renders `docs/og.png` (1200x630, the link preview), `docs/icon.png` (512x512, for the MCP server card and directory listings) and the site icons (`docs/favicon.ico`, `docs/favicon.svg`, `docs/apple-touch-icon.png`) with headless Chrome. `npm run assets` copies them to `public/`. Re-render after changing the headline or the brand icon, and copy the new `docs/icon.png` to `plugin/.claude-plugin/icon.png`.
+`npm run images` renders `docs/og.png` (1200x630, the link preview), `docs/icon.png` (512x512, for the MCP server card and directory listings) and the site icons (`docs/favicon.ico`, `docs/favicon.svg`, `docs/apple-touch-icon.png`) with headless Chrome. `npm run assets` copies them to `public/`. Re-render after changing the headline or the brand icon, and copy the new `docs/icon.png` to `plugin/assets/icon.png`.
 
 ## Demo video
 
@@ -69,9 +69,9 @@ To check one moment without rendering the whole video, `npm run video -- --still
 | File | Read by |
 |---|---|
 | `plugin.json`, `mcp.json` (`type: streamable-http`) | ChatGPT and Codex (Agent Plugins format). |
-| `.claude-plugin/plugin.json`, `.mcp.json` (`type: http`) | Claude Code and Claude desktop/web apps. `.claude-plugin/icon.png` (512 px) is the one icon, shared by every manifest. |
+| `.claude-plugin/plugin.json`, `.mcp.json` (`type: http`) | Claude Code and Claude desktop/web apps. |
 | `.codex-plugin/plugin.json` | Legacy Codex CLI compatibility. |
-| `skills/threadpacket/SKILL.md`, `LICENSE` | Shared skill instructions and licence. |
+| `skills/threadpacket/SKILL.md`, `assets/`, `LICENSE` | Shared skill instructions, icons (`assets/icon.png`, 512 px), and licence. |
 
 Checks:
 

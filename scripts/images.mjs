@@ -105,8 +105,8 @@ try {
   }
   writeFileSync("docs/favicon.ico", ico(small));
   writeFileSync("docs/favicon.svg", `${FAVICON_SVG}\n`);
-  copyFileSyncIfPresent("docs/icon.png", "plugin/.claude-plugin/icon.png");
-  console.log("wrote docs/favicon.ico, docs/favicon.svg, plugin/.claude-plugin/icon.png");
+  copyFileSyncIfPresent("docs/icon.png", "plugin/assets/icon.png");
+  console.log("wrote docs/favicon.ico, docs/favicon.svg, plugin/assets/icon.png");
 } finally {
   server.close();
   rmSync(profile, { recursive: true, force: true });

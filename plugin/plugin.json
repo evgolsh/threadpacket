@@ -51,8 +51,8 @@
           "Did anna pick up what I sent?"
         ],
         "brandColor": "#1b1b1a",
-        "composerIcon": "./.claude-plugin/icon.png",
-        "logo": "./.claude-plugin/icon.png"
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
       },
       "review": {
         "test_cases": {

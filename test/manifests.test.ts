@@ -11,7 +11,8 @@ import codexPlugin from "../plugin/.codex-plugin/plugin.json";
 import antigravityMcp from "../plugin/mcp_config.json";
 import claudeMcp from "../plugin/.mcp.json";
 import agentMcp from "../plugin/mcp.json";
-import iconPng from "../plugin/.claude-plugin/icon.png?inline";
+import iconPng from "../plugin/assets/icon.png?inline";
+import packPlugin from "../scripts/pack-plugin.mjs?raw";
 
 /** Width and height from a PNG's IHDR chunk. */
 function pngSize(dataUrl: string): { width: number; height: number } {
@@ -71,19 +72,35 @@ describe("plugin manifests", () => {
   it("the Cursor manifest points inside the repository, with a square logo", () => {
     // Cursor resolves relative paths against the repository root and turns the logo into a raw.githubusercontent.com URL.
     for (const path of [cursor.logo, cursor.skills, cursor.mcpServers]) expect(path).not.toMatch(/^(\/|\.\.|[a-z]+:)/);
-    expect(cursor.logo).toBe("plugin/.claude-plugin/icon.png");
+    expect(cursor.logo).toBe("plugin/assets/icon.png");
     expect(pngSize(iconPng)).toEqual({ width: 512, height: 512 });
   });
 
-  it("the plugin folder holds one image, the Claude directory icon at .claude-plugin/icon.png", () => {
-    // The directory's automated review refuses a version with images or fonts outside .claude-plugin/icon.png.
-    const images = Object.keys(
-      import.meta.glob("../plugin/**/*.{png,jpg,jpeg,gif,webp,svg,ico,ttf,otf,woff,woff2,eot}", { query: "?url", exhaustive: true }),
-    );
-    expect(images).toEqual(["../plugin/.claude-plugin/icon.png"]);
-    expect(claudePlugin.icon).toBe("./.claude-plugin/icon.png");
-    expect(agentPlugin.extensions["com.openai"].interface.composerIcon).toBe("./.claude-plugin/icon.png");
-    expect(agentPlugin.extensions["com.openai"].interface.logo).toBe("./.claude-plugin/icon.png");
+  it("the plugin folder holds no SVG or font files", () => {
+    // The Claude directory's automated review cannot check SVG or font files.
+    const unchecked = Object.keys(import.meta.glob("../plugin/**/*.{svg,ttf,otf,woff,woff2,eot}", { query: "?url" }));
+    expect(unchecked).toEqual([]);
+    expect(agentPlugin.extensions["com.openai"].interface.composerIcon).toBe("./assets/icon.png");
+  });
+
+  it("every manifest's icon exists, and the Agent Plugins zip includes the ChatGPT and Codex icons", () => {
+    const files = new Set(Object.keys(import.meta.glob("../plugin/**/*", { query: "?url", exhaustive: true })));
+    const ui = agentPlugin.extensions["com.openai"].interface;
+    const icons = {
+      "plugin/plugin.json composerIcon": ui.composerIcon,
+      "plugin/plugin.json logo": ui.logo,
+      "plugin/.antigravity-plugin/plugin.json logo": antigravityPlugin.logo,
+      "plugin/.claude-plugin/plugin.json icon": claudePlugin.icon,
+      ".cursor-plugin/plugin.json logo": cursor.logo.replace(/^plugin\//, ""),
+    };
+    for (const [field, path] of Object.entries(icons)) expect(files.has(`../plugin/${path.replace(/^\.\//, "")}`), field).toBe(true);
+
+    // scripts/pack-plugin.mjs zips only the top-level names in INCLUDE.
+    const include: string[] = JSON.parse(packPlugin.match(/const INCLUDE = (\[[^\]]*\])/)?.[1] ?? "[]");
+    for (const name of include) {
+      expect([...files].some((f) => f === `../plugin/${name}` || f.startsWith(`../plugin/${name}/`)), name).toBe(true);
+    }
+    for (const path of [ui.composerIcon, ui.logo]) expect(include, path).toContain(path.replace(/^\.\//, "").replace(/\/.*$/, ""));
   });
 
   it("the Antigravity manifest fits the v1 schema and Marketplace rules", () => {
@@ -97,7 +114,7 @@ describe("plugin manifests", () => {
     expect(antigravityPlugin.displayName).not.toMatch(/^(Antigravity|Gemini|Claude|Cursor)\b/i);
     expect(antigravityPlugin.description.length).toBeGreaterThanOrEqual(40);
     expect(antigravityPlugin.description.length).toBeLessThanOrEqual(200);
-    expect(antigravityPlugin.logo).toBe(".claude-plugin/icon.png");
+    expect(antigravityPlugin.logo).toBe("assets/icon.png");
     expect(antigravityPlugin.logo).not.toMatch(/^(\/|\.\.|[a-z]+:)/);
     expect(antigravityPlugin.suggestedPrompts.length).toBeGreaterThanOrEqual(1);
     expect(antigravityPlugin.suggestedPrompts.length).toBeLessThanOrEqual(3);
