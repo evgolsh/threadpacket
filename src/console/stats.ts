@@ -262,7 +262,7 @@ export async function overview(env: Env, cfg: Config, tenant = "", now = Date.no
   const rejected = await one<{ n: number; last: string | null }>(db, `SELECT COUNT(*) AS n, MAX(ts) AS last FROM events WHERE kind = 'auth' AND ts >= ?${ev.sql}`, week, ...ev.binds);
   const badSignIns = await one<{ n: number; last: string | null }>(
     db,
-    `SELECT COUNT(*) AS n, MAX(ts) AS last FROM events WHERE kind = 'sign_in' AND outcome != 'ok' AND ts >= ?${ev.sql}`,
+    `SELECT COUNT(*) AS n, MAX(ts) AS last FROM events WHERE kind = 'sign_in' AND outcome = 'bad_code' AND ts >= ?${ev.sql}`,
     week,
     ...ev.binds,
   );
@@ -481,7 +481,7 @@ export async function assistants(db: D1Database, tenant = "", now = Date.now()):
   const badSignIns = (
     await all<{ subject: string | null; n: number; last: string }>(
       db,
-      `SELECT subject, COUNT(*) AS n, MAX(ts) AS last FROM events WHERE kind = 'sign_in' AND outcome != 'ok' AND ts >= ?${ev.sql} GROUP BY subject ORDER BY n DESC LIMIT 20`,
+      `SELECT subject, COUNT(*) AS n, MAX(ts) AS last FROM events WHERE kind = 'sign_in' AND outcome = 'bad_code' AND ts >= ?${ev.sql} GROUP BY subject ORDER BY n DESC LIMIT 20`,
       week,
       ...ev.binds,
     )

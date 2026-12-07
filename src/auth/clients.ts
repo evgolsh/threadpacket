@@ -1,5 +1,6 @@
 import { nowIso } from "../domain/ids";
 import { recordEvent } from "../store/events";
+import { VERSION } from "../version";
 
 /**
  * Which assistants may ask a member to sign in, and where the sign-in may return.
@@ -133,7 +134,8 @@ export async function fetchClientMetadata(clientId: string): Promise<{ ok: Clien
   let res: Response;
   try {
     res = await globalThis.fetch(clientId, {
-      headers: { accept: "application/json" },
+      // A named client: some firewalls refuse requests that carry no User-Agent.
+      headers: { accept: "application/json", "user-agent": `Threadpacket/${VERSION} (+https://threadpacket.com)` },
       redirect: "manual",
       signal: AbortSignal.timeout(METADATA_TIMEOUT_MS),
     });
@@ -220,10 +222,31 @@ async function lookupClient(db: D1Database, clientId: string): Promise<{ name: s
   return { name: got.ok.client_name, redirectUris: got.ok.redirect_uris, publisher };
 }
 
+/** Why a sign-in request names no client that may sign in here, as the activity log records it. */
+export type ClientProblem =
+  | "missing_client_id"
+  | "missing_redirect_uri"
+  | "bad_redirect_uri"
+  | "unknown_client"
+  | "client_document_unusable"
+  | "redirect_uri_mismatch";
+
+/** The client, if this redirect address is one of its own; otherwise why not. */
+export async function checkClient(
+  db: D1Database,
+  clientId: string,
+  redirectUri: string,
+): Promise<{ client: KnownClient; problem?: undefined } | { client: null; problem: ClientProblem }> {
+  if (!clientId) return { client: null, problem: "missing_client_id" };
+  if (!redirectUri) return { client: null, problem: "missing_redirect_uri" };
+  if (!isAllowedRedirectUri(redirectUri)) return { client: null, problem: "bad_redirect_uri" };
+  const client = await lookupClient(db, clientId);
+  if (!client) return { client: null, problem: isMetadataClientId(clientId) ? "client_document_unusable" : "unknown_client" };
+  if (!client.redirectUris.some((r) => redirectMatches(r, redirectUri))) return { client: null, problem: "redirect_uri_mismatch" };
+  return { client: { name: client.name, publisher: client.publisher } };
+}
+
 /** The client's name if this redirect address is one of its own; null otherwise. */
 export async function registeredClient(db: D1Database, clientId: string, redirectUri: string): Promise<KnownClient | null> {
-  if (!clientId || !isAllowedRedirectUri(redirectUri)) return null;
-  const client = await lookupClient(db, clientId);
-  if (!client || !client.redirectUris.some((r) => redirectMatches(r, redirectUri))) return null;
-  return { name: client.name, publisher: client.publisher };
+  return (await checkClient(db, clientId, redirectUri)).client;
 }

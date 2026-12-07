@@ -9,11 +9,12 @@ import {
   builtinAuthorizePage,
   authorizeNonce,
   builtinJwks,
+  checkClient,
   handleAuthorizeSubmission,
   handleTokenExchange,
   parseAuthorizeParams,
   registerOAuthClient,
-  registeredClient,
+  requestProblem,
   teamCreatedAuthorizePage,
 } from "./auth/builtin";
 import { createTeam, teamNameStatus } from "./domain/teams";
@@ -160,6 +161,7 @@ export function createApp(): Hono<{ Bindings: Env; Variables: Variables }> {
     if (!control(c)) return c.notFound();
     const origin = c.req.header("origin");
     if (!origin || origin !== new URL(c.get("cfg").publicUrl).origin) {
+      await recordEvent(c.env.DB, { kind: "web", name: "join", outcome: origin ? "bad_origin" : "no_origin", detail: origin ? { origin: origin.slice(0, 100) } : null }, { unauthenticated: true });
       return new Response(joinPage(c.get("cfg"), { error: "The form must be sent from this site's own page." }), { status: 403, headers: joinHeaders() });
     }
     const body = await readFormOrJson(c.req.raw);
@@ -197,10 +199,20 @@ export function createApp(): Hono<{ Bindings: Env; Variables: Variables }> {
   // This Worker is its own OAuth 2.1 authorization server (src/auth/builtin.ts): RFC 8414 metadata, RFC 7591
   // registration, the sign-in and consent page, and the PKCE token exchange. Members sign in with a handle and code.
   app.get("/authorize", async (c) => {
+    const cfg = c.get("cfg");
     const params = parseAuthorizeParams(new URL(c.req.url).searchParams);
-    const client = await registeredClient(c.env.DB, params.client_id, params.redirect_uri);
-    const nonce = authorizeNonce(c.get("cfg"), client);
-    return new Response(builtinAuthorizePage(c.get("cfg"), params, client, undefined, {}, "", nonce), { headers: authorizeHeaders(nonce) });
+    const checked = await checkClient(c.env.DB, params.client_id, params.redirect_uri);
+    const client = checked.client;
+    const problem = checked.problem ?? requestProblem(params);
+    // Every sign-in an assistant opens, and why one cannot go on: the console shows where sign-ins stop.
+    if (params.client_id || params.redirect_uri) {
+      await recordEvent(c.env.DB, { kind: "sign_in", name: "page", client_id: params.client_id || null, outcome: problem ?? "ok" }, { unauthenticated: true });
+    }
+    const nonce = problem ? "" : authorizeNonce(cfg, client);
+    // A browser that has never signed in here sees "Create a team" first.
+    const first = hasSessionCookie(c.req.header("cookie")) ? "sign_in" : "create_team";
+    const page = builtinAuthorizePage(cfg, params, client, { nonce, first });
+    return new Response(page, { status: client && problem ? 400 : 200, headers: authorizeHeaders(nonce) });
   });
   app.post("/authorize", async (c) => {
     const cfg = c.get("cfg");
@@ -210,15 +222,19 @@ export function createApp(): Hono<{ Bindings: Env; Variables: Variables }> {
     // person continues with the same OAuth request.
     if (form.action === "create_team" && cfg.mode === "control") {
       const params = parseAuthorizeParams(form);
-      const client = await registeredClient(c.env.DB, params.client_id, params.redirect_uri);
-      if (!client || params.response_type !== "code" || params.code_challenge_method !== "S256" || !params.code_challenge) {
-        return (await handleAuthorizeSubmission(c.env.DB, cfg, form)).response;
+      const checked = await checkClient(c.env.DB, params.client_id, params.redirect_uri);
+      const client = checked.client;
+      const problem = checked.problem ?? requestProblem(params);
+      // No team for a request that could never finish: the page says why instead.
+      if (!client || problem) {
+        await recordEvent(c.env.DB, { kind: "sign_in", name: "create_team", client_id: params.client_id || null, outcome: problem ?? "unknown_client" }, { unauthenticated: true });
+        return new Response(builtinAuthorizePage(cfg, params, client), { status: 400, headers: authorizeHeaders() });
       }
-      const made = await createTeam(c.env.DB, cfg, form.team ?? "", form.handle ?? "", c.req.header("cf-connecting-ip"));
+      const made = await createTeam(c.env.DB, cfg, form.team ?? "", form.handle ?? "", c.req.header("cf-connecting-ip"), "authorize");
       const nonce = authorizeNonce(cfg, client);
       const page = made.ok
         ? teamCreatedAuthorizePage(cfg, params, client, made.team, made.handle, made.code)
-        : builtinAuthorizePage(cfg, params, client, undefined, { error: made.error, team: made.team, handle: made.handle }, "", nonce);
+        : builtinAuthorizePage(cfg, params, client, { create: { error: made.error, team: made.team, handle: made.handle }, nonce, first: "create_team" });
       return new Response(page, { status: made.ok ? 200 : made.status, headers: authorizeHeaders(made.ok ? "" : nonce) });
     }
     const { response: res, identity } = await handleAuthorizeSubmission(c.env.DB, cfg, form);

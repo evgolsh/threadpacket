@@ -48,16 +48,23 @@ function what(e: EventRow): Html {
     case "initialize":
       return `connected <span class="muted">· ${esc(e.name)}</span>`;
     case "sign_in":
-      return "sign-in";
+      return `sign-in${e.name ? ` <span class="muted small">· ${esc(e.name.replace(/_/g, " "))}</span>` : ""}`;
     case "auth":
       return `token refused <span class="muted small">· ${esc(e.name)}</span>`;
     case "token":
       return `token <span class="muted small">· ${esc(e.name)}</span>`;
+    case "register":
+      return `client registration${e.name ? ` <span class="muted small">· ${esc(e.name)}</span>` : ""}`;
     case "client_metadata":
       return `client document unusable <span class="muted small">· ${esc(e.name)} · ${esc(e.outcome)}</span>`;
-    default:
-      return esc(`${e.kind}${e.name ? ` · ${e.name}` : ""}`);
+    case "console":
+    case "web": {
+      if (e.name !== "join") break;
+      const via = detailOf(e).via;
+      return `sign-up${typeof via === "string" ? ` <span class="muted small">· via /${esc(via)}</span>` : ""}`;
+    }
   }
+  return esc(`${e.kind}${e.name ? ` · ${e.name}` : ""}`);
 }
 
 const who = (s: string | null): Html => (s ? esc(s) : `<span class="faint">—</span>`);
@@ -460,6 +467,7 @@ const AUDIT: Record<string, string> = {
   disconnect: "disconnected an assistant of",
   cleanup: "ran cleanup",
   delete_team: "deleted team",
+  join: "sign-up",
   team_internal: "marked internal: team",
   team_outside: "counted as outside: team",
 };
@@ -543,7 +551,7 @@ export function opsPage(v: Viewer, cfg: Config, d: OpsData, note: string | null)
   </div>`;
 
   const problems = `<section class="panel flush scroll">
-    <div class="t">Problems <span class="muted small">· tool errors, refused tokens, wrong codes, failed cleanups</span></div>
+    <div class="t">Problems <span class="muted small">· tool errors, refused tokens, failed sign-ins and sign-ups, failed cleanups</span></div>
     <table><thead><tr><th>time</th><th>what</th><th>member</th><th>assistant</th><th>outcome</th></tr></thead><tbody>${
       d.problems.length
         ? d.problems

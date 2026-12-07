@@ -44,6 +44,7 @@ beforeEach(() => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
     hits.set(url, (hits.get(url) ?? 0) + 1);
     expect(init?.redirect).toBe("manual");
+    expect(new Headers(init?.headers).get("user-agent")).toMatch(/^Threadpacket\/\d+\.\d+\.\d+ \(\+https:\/\/threadpacket\.com\)$/);
     const make = docs.get(url);
     if (!make) throw new TypeError(`network disabled in tests: ${url}`);
     return make();

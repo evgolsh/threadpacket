@@ -212,7 +212,9 @@ describe("sign-in with a username and access code", () => {
     const page = (await b.get(`/authorize?${new URLSearchParams(oauth)}`)).text;
     const signIn = /<form method="post" action="\/authorize" class="flow-panel">[\s\S]*?<\/form>/.exec(page)![0];
     expect(signIn).not.toContain('name="team"');
-    expect(signIn).toMatch(/id="handle"[^>]* autofocus/);
+    // A browser new here: "Create a team" comes first and has the focus.
+    expect(signIn).not.toContain("autofocus");
+    expect(page).toMatch(/id="new-team-handle"[^>]* autofocus/);
 
     // From this site's own sign-in page: the assistant gets its code, and the browser opens Packets signed in.
     const ok = await b.post("/authorize", { ...oauth, handle: "joe", access_code: code });
@@ -220,6 +222,11 @@ describe("sign-in with a username and access code", () => {
     expect(new URL(ok.headers.get("location")!).searchParams.get("code")).toMatch(/^hc_/);
     expect(b.tokens()).toHaveLength(1);
     expect(activeIn((await b.get("/packets")).text)).toBe(`${smiths}/joe`);
+
+    // Signed in here before: the sign-in form comes first and has the focus.
+    const again = (await b.get(`/authorize?${new URLSearchParams(oauth)}`)).text;
+    expect(again.indexOf('id="handle"')).toBeLessThan(again.indexOf('id="new-team"'));
+    expect(again).toMatch(/id="handle"[^>]* autofocus/);
 
     // A sign-in form sent from anywhere else still answers the assistant, but signs no browser in.
     const other = new Browser();

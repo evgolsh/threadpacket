@@ -3,11 +3,11 @@ import { SCOPES, type Config } from "../env";
 import { base64url, newTicketToken, nowIso, plusMs, sha256Hex } from "../domain/ids";
 import { NOT_A_SIGN_IN, document, flowHeader } from "../console/html";
 import { markClientUsed, recordEvent } from "../store/events";
-import { isAllowedRedirectUri, registeredClient, type KnownClient } from "./clients";
+import { checkClient, isAllowedRedirectUri, registeredClient, type KnownClient } from "./clients";
 import { handleOf, isValidTenant, tenantOf } from "../domain/tenant";
 import { AVAIL_CSS, TEAM_CHECK_SCRIPT } from "../http/team-check";
 
-export { isAllowedRedirectUri, registeredClient };
+export { checkClient, isAllowedRedirectUri, registeredClient };
 
 /**
  * The sign-in page loads nothing from another origin. On the hosted service its "Create a team" form runs one
@@ -82,6 +82,8 @@ export const NEW_HANDLE_RULE = "3 to 63 letters, digits, dots, underscores or hy
 export const NEW_HANDLE_PATTERN = "\\s*[A-Za-z0-9][A-Za-z0-9._\\-]{2,62}\\s*";
 /** A team name for an HTML pattern attribute, on the same terms (isValidTenant in src/domain/tenant.ts). */
 export const TEAM_NAME_PATTERN = "\\s*[A-Za-z0-9][A-Za-z0-9\\-]{1,30}[A-Za-z0-9]\\s*";
+/** The team name rule in words. Unlike a username, a team name has no dots or underscores. */
+export const TEAM_NAME_RULE = "3 to 32 letters, digits or hyphens, starting and ending with a letter or digit";
 
 /** A stored identity: a bare handle, or `tenant/handle` with a valid tenant slug (src/domain/tenant.ts). */
 export function isValidIdentity(identity: string): boolean {
@@ -242,25 +244,44 @@ export function authorizationServerMetadata(cfg: Config): Record<string, unknown
   };
 }
 
+/** Where an address points, without its path or query: enough to tell which app or site it is. */
+function placeOf(raw: unknown): string {
+  if (typeof raw !== "string") return typeof raw;
+  try {
+    const u = new URL(raw);
+    return `${u.protocol}//${u.host}`.slice(0, 120);
+  } catch {
+    return "not_a_url";
+  }
+}
+
 /**
  * Dynamic client registration (RFC 7591). `perHour` caps registrations across the whole service (0: no cap). It
- * cannot be per address: claude.ai and ChatGPT register from their own shared servers.
+ * cannot be per address: claude.ai and ChatGPT register from their own shared servers. A refused registration is
+ * recorded with the client's name and the reason; a refused address only by its scheme and host.
  */
 export async function registerOAuthClient(
   db: D1Database,
   body: Record<string, unknown> | null,
   perHour = 0,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
-  if (!body || !Array.isArray(body.redirect_uris) || body.redirect_uris.length === 0 || body.redirect_uris.length > 10) {
-    return { status: 400, body: { error: "invalid_redirect_uri", error_description: "redirect_uris must be a non-empty array" } };
-  }
+  const name = body && typeof body.client_name === "string" ? body.client_name.slice(0, 120) : null;
+  const refuse = async (outcome: string, status: number, answer: Record<string, unknown>, detail: Record<string, unknown> | null = null) => {
+    await recordEvent(db, { kind: "register", name, outcome, detail }, { unauthenticated: true });
+    return { status, body: answer };
+  };
+  const notArray = { error: "invalid_redirect_uri", error_description: "redirect_uris must be a non-empty array" };
+  if (!body || !Array.isArray(body.redirect_uris) || body.redirect_uris.length === 0) return refuse("redirect_uris_missing", 400, notArray);
+  if (body.redirect_uris.length > 10) return refuse("redirect_uris_too_many", 400, notArray);
   const uris: string[] = [];
   for (const item of body.redirect_uris) {
     if (typeof item !== "string" || !isAllowedRedirectUri(item)) {
-      return {
-        status: 400,
-        body: { error: "invalid_redirect_uri", error_description: "redirect_uris must use https, http on localhost, or an app's own scheme (not javascript:, data:, file: and the like)" },
-      };
+      return refuse(
+        "redirect_uri_not_allowed",
+        400,
+        { error: "invalid_redirect_uri", error_description: "redirect_uris must use https, http on localhost, or an app's own scheme (not javascript:, data:, file: and the like)" },
+        { redirect: placeOf(item) },
+      );
     }
     uris.push(item);
   }
@@ -268,7 +289,7 @@ export async function registerOAuthClient(
     const since = new Date(Date.now() - 3_600_000).toISOString();
     const n = (await db.prepare("SELECT COUNT(*) AS n FROM oauth_clients WHERE created_at > ?").bind(since).first<{ n: number }>())?.n ?? 0;
     if (n >= perHour) {
-      return { status: 429, body: { error: "temporarily_unavailable", error_description: "Too many assistants registered in the last hour. Try again in a few minutes." } };
+      return refuse("rate_limited", 429, { error: "temporarily_unavailable", error_description: "Too many assistants registered in the last hour. Try again in a few minutes." });
     }
   }
   const clientId = `client_${newTicketToken().slice(0, 24)}`;
@@ -315,15 +336,33 @@ export function parseAuthorizeParams(input: URLSearchParams | Record<string, str
   };
 }
 
-/**
- * The sign-in and consent page. `client` is the known client whose redirect URI matches, or null: then there is
- * no form, because a code for an unknown client would go wherever the link says.
- */
+/** Why a known client's sign-in request cannot go on: this server signs in only with a code and PKCE S256. */
+export type RequestProblem = "bad_response_type" | "missing_pkce" | "pkce_not_s256";
+
+export function requestProblem(params: AuthorizeParams): RequestProblem | null {
+  if (params.response_type !== "code") return "bad_response_type";
+  if (!params.code_challenge) return "missing_pkce";
+  if (params.code_challenge_method !== "S256") return "pkce_not_s256";
+  return null;
+}
+
 /** What the "Create a team" form on the sign-in page sent back: an error and the values to keep. */
 export interface CreateTeamForm {
   error?: string;
   team?: string;
   handle?: string;
+}
+
+/** How the sign-in page is drawn. */
+export interface AuthorizePageOptions {
+  /** A refused sign-in, shown in the sign-in form. */
+  error?: string;
+  create?: CreateTeamForm;
+  /** The username to keep in the sign-in form. */
+  handle?: string;
+  nonce?: string;
+  /** Which form comes first when the hosted service offers "Create a team". Sign-in, unless said otherwise. */
+  first?: "sign_in" | "create_team";
 }
 
 const AUTHORIZE_KEYS = ["client_id", "redirect_uri", "response_type", "code_challenge", "code_challenge_method", "state", "scope"] as const;
@@ -346,18 +385,38 @@ function authorizeDocument(intro: string, stack: string, nonce = ""): string {
 }
 
 /**
+ * A known client's request that this server cannot complete: what is wrong, and a link that takes the standard
+ * error response (RFC 6749 §4.1.2.1, RFC 7636 §4.4.1) back to the client's own redirect address.
+ */
+function requestProblemPage(cfg: Config, params: AuthorizeParams, client: KnownClient, problem: RequestProblem): string {
+  const name = esc(client.name);
+  const [error, description, why] =
+    problem === "bad_response_type"
+      ? ["unsupported_response_type", "response_type must be code", `It asked for <code>response_type=${esc(params.response_type)}</code>. Threadpacket signs assistants in with <code>response_type=code</code> only.`]
+      : problem === "missing_pkce"
+        ? ["invalid_request", "code_challenge required (PKCE S256)", "It sent no PKCE code challenge. Threadpacket requires PKCE with S256, which makes a sign-in code useless to anyone who intercepts it."]
+        : ["invalid_request", "code_challenge_method must be S256", `It sent a PKCE code challenge with the method <code>${esc(params.code_challenge_method)}</code>. Threadpacket accepts S256 only.`];
+  const back = new URL(params.redirect_uri);
+  back.searchParams.set("error", error);
+  back.searchParams.set("error_description", description);
+  if (params.state) back.searchParams.set("state", params.state);
+  back.searchParams.set("iss", cfg.issuer);
+  return authorizeDocument(
+    `<span class="kicker">Assistant sign-in</span><h1>${name} can't sign in here.</h1><p>${why}</p>`,
+    `<div class="flow-panel"><div class="flash" role="alert">This sign-in request can't be completed.</div><p>Tell the makers of ${name}, or connect Threadpacket from another assistant.</p><a class="btn primary" href="/connect">Assistant setup</a><a class="btn" href="${esc(back.toString())}">Back to ${name}</a></div>`,
+  );
+}
+
+/**
+ * The sign-in and consent page. `client` is the known client whose redirect URI matches, or null: then there is
+ * no form, because a code for an unknown client would go wherever the link says. A known client's request
+ * without a code response type and PKCE S256 gets no form either: it could never finish.
+ *
  * Username and access code: no team, because the code says which account it is. On the hosted service a new
  * person creates their account here (the team name is optional) and continues, without a separate sign-up page.
  */
-export function builtinAuthorizePage(
-  cfg: Config,
-  params: AuthorizeParams,
-  client: KnownClient | null,
-  errorMsg?: string,
-  create: CreateTeamForm = {},
-  handle = "",
-  nonce = "",
-): string {
+export function builtinAuthorizePage(cfg: Config, params: AuthorizeParams, client: KnownClient | null, opts: AuthorizePageOptions = {}): string {
+  const { error: errorMsg, create = {}, handle = "", nonce = "" } = opts;
   const hasOAuth = Boolean(params.client_id || params.redirect_uri);
   let returnsTo = "";
   try {
@@ -379,15 +438,21 @@ export function builtinAuthorizePage(
       `<div class="flow-panel">${hasOAuth ? `<div class="flash" role="alert">Start the connection again from your assistant.</div>` : ""}<p>Choose your assistant on the setup page, add Threadpacket, then sign in here when it asks.</p><a class="btn primary" href="/connect">Assistant setup</a></div>`,
     );
   }
+  const problem = requestProblem(params);
+  if (problem) return requestProblemPage(cfg, params, client, problem);
   const name = esc(client.name);
   const intro = `${kicker}<h1>Sign in to connect ${name}.</h1><p><strong>${name}</strong>${client.publisher ? ` <span title="who publishes this assistant's sign-in details">(${esc(client.publisher)})</span>` : ""} asks to use Threadpacket as you. After you sign in it returns to <code>${esc(returnsTo)}</code>.</p><p class="flow-note">Use the same username and access code in each of your assistants.</p>`;
+  // "Create a team" first (and its button the primary one) where the page says so: for someone new.
+  const createFirst = offerTeams && opts.first === "create_team";
+  const focus = create.error ? "create" : handle ? "code" : createFirst ? "create" : "handle";
+  const autofocus = (field: typeof focus) => (focus === field ? " autofocus" : "");
   const signIn = `<form method="post" action="/authorize" class="flow-panel">
       ${hiddenParams(params)}
       ${shownError ? `<div class="flash" role="alert">${esc(shownError)}</div>` : ""}
-      <div><label class="lbl" for="handle">Username</label><input id="handle" name="handle" class="field" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="63" value="${esc(handle)}"${create.error || handle ? "" : " autofocus"}></div>
-      <div><label class="lbl" for="access_code">Access code</label><input id="access_code" name="access_code" class="field" type="password" autocomplete="current-password" required${handle && !create.error ? " autofocus" : ""}></div>
-      <button type="submit" class="btn primary">Sign in and allow</button>
-      <p class="flow-note">${offerTeams ? `Your access code comes from creating a team or from the invitation you got. New to Threadpacket? <a href="#new-team">Create a team</a>.` : control ? "Your access code comes from creating your team or from the invitation you got." : "Your access code comes from the person who runs this Threadpacket server."}</p>
+      <div><label class="lbl" for="handle">Username</label><input id="handle" name="handle" class="field" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="63" value="${esc(handle)}"${autofocus("handle")}></div>
+      <div><label class="lbl" for="access_code">Access code</label><input id="access_code" name="access_code" class="field" type="password" autocomplete="current-password" required${autofocus("code")}></div>
+      <button type="submit" class="btn${createFirst ? "" : " primary"}">Sign in and allow</button>
+      <p class="flow-note">${offerTeams ? `Your access code comes from creating a team or from the invitation you got.${createFirst ? "" : ` New to Threadpacket? <a href="#new-team">Create a team</a>.`}` : control ? "Your access code comes from creating your team or from the invitation you got." : "Your access code comes from the person who runs this Threadpacket server."}</p>
     </form>`;
   // The hosted service: a new person creates their team here and continues with the same request.
   const newTeam = offerTeams
@@ -397,14 +462,15 @@ export function builtinAuthorizePage(
       <form method="post" action="/authorize" class="flow-stack" data-team-check>
         ${hiddenParams(params)}
         <input type="hidden" name="action" value="create_team">
-        <div><label class="lbl" for="new-team-handle">Your name</label><input id="new-team-handle" name="handle" class="field" type="text" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="63" pattern="${NEW_HANDLE_PATTERN}" title="${NEW_HANDLE_RULE}" placeholder="joe" value="${esc(create.handle ?? "")}"${create.error ? " autofocus" : ""} ${NOT_A_SIGN_IN}><p class="field-help">Your username: you sign in with it and your access code.</p><p class="field-help" data-avail="handle" aria-live="polite"></p></div>
-        <div><label class="lbl" for="new-team-name">Team or family name <span class="muted">(optional)</span></label><input id="new-team-name" name="team" class="field" type="text" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="smiths" value="${esc(create.team ?? "")}" ${NOT_A_SIGN_IN}><p class="field-help" data-avail="team" data-help="Leave it empty to use your username." aria-live="polite">Leave it empty to use your username.</p></div>
-        <button type="submit" class="btn">Create team and continue</button>
+        <div><label class="lbl" for="new-team-handle">Your name</label><input id="new-team-handle" name="handle" class="field" type="text" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="63" pattern="${NEW_HANDLE_PATTERN}" title="${NEW_HANDLE_RULE}" placeholder="joe" value="${esc(create.handle ?? "")}"${autofocus("create")} ${NOT_A_SIGN_IN}><p class="field-help">Your username: you sign in with it and your access code.</p><p class="field-help" data-avail="handle" aria-live="polite"></p></div>
+        <div><label class="lbl" for="new-team-name">Team or family name <span class="muted">(optional)</span></label><input id="new-team-name" name="team" class="field" type="text" autocapitalize="none" spellcheck="false" maxlength="32" pattern="${TEAM_NAME_PATTERN}" title="${TEAM_NAME_RULE}" placeholder="smiths" value="${esc(create.team ?? "")}" ${NOT_A_SIGN_IN}><p class="field-help" data-avail="team" data-help="Leave it empty to use your username." aria-live="polite">Leave it empty to use your username.</p></div>
+        <button type="submit" class="btn${createFirst ? " primary" : ""}">Create team and continue</button>
       </form>
+      ${createFirst ? `<div class="flow-switch"><span>Already have an access code?</span><a class="u" href="#handle">Sign in ↓</a></div>` : ""}
       <p class="flow-note">Free. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
     </section>`
     : "";
-  return authorizeDocument(intro, signIn + newTeam, control ? nonce : "");
+  return authorizeDocument(intro, createFirst ? newTeam + signIn : signIn + newTeam, control ? nonce : "");
 }
 
 /**
@@ -431,21 +497,23 @@ export function teamCreatedAuthorizePage(cfg: Config, params: AuthorizeParams, c
 /** The sign-in form's answer: a redirect to the assistant with a code, or the page again. The identity on success. */
 export async function handleAuthorizeSubmission(db: D1Database, cfg: Config, form: Record<string, string>): Promise<{ response: Response; identity: string | null }> {
   const params = parseAuthorizeParams(form);
-  const client = await registeredClient(db, params.client_id, params.redirect_uri);
-  const nonce = authorizeNonce(cfg, client);
+  const checked = await checkClient(db, params.client_id, params.redirect_uri);
+  const client = checked.client;
+  const problem = checked.problem ?? requestProblem(params);
+  const nonce = problem ? "" : authorizeNonce(cfg, client);
   const page = (body: string, status: number) => ({ response: new Response(body, { status, headers: authorizeHeaders(nonce) }), identity: null });
-  const bad = (msg: string, status = 400) => page(builtinAuthorizePage(cfg, params, client, msg, {}, (form.handle ?? "").slice(0, 63), nonce), status);
 
-  if (params.response_type !== "code") return bad("Unsupported response_type (expected code).");
-  if (params.code_challenge_method !== "S256" || !params.code_challenge) {
-    return bad("PKCE S256 code_challenge is required.");
+  // A request that can never finish gets the page that says why, not the sign-in form again.
+  if (problem) {
+    await recordEvent(db, { kind: "sign_in", client_id: params.client_id || null, outcome: problem }, { unauthenticated: true });
+    return page(builtinAuthorizePage(cfg, params, client), 400);
   }
-  if (!client) return page(builtinAuthorizePage(cfg, params, null), 400);
 
   const handle = await signInMember(db, form.handle ?? "", form.access_code ?? "");
   if (!handle) {
     await recordEvent(db, { kind: "sign_in", subject: refusedSubject(cfg, form.handle), client_id: params.client_id, outcome: "bad_code" }, { unauthenticated: true });
-    return bad("That username and access code do not match.", 401);
+    const shown = { error: "That username and access code do not match.", handle: (form.handle ?? "").slice(0, 63), nonce };
+    return page(builtinAuthorizePage(cfg, params, client, shown), 401);
   }
   await recordEvent(db, { kind: "sign_in", subject: handle, client_id: params.client_id, outcome: "ok" });
 
@@ -485,6 +553,11 @@ export async function handleTokenExchange(
   const { kid, privateKey } = await getOrCreateSigningKey(db, cfg);
   const nowSec = Math.floor(Date.now() / 1000);
   const expiresIn = 8 * 3600;
+  // A refused exchange: no subject, because the console counts token events with one as an assistant in use.
+  const refuse = async (outcome: string, clientId: string | null, error: string, description: string) => {
+    await recordEvent(db, { kind: "token", name: grantType || null, client_id: clientId || null, outcome }, { unauthenticated: true });
+    return { status: 400, body: { error, error_description: description } };
+  };
 
   const issueTokens = async (subject: string, clientId: string, scope: string) => {
     await recordEvent(db, { kind: "token", name: grantType, subject, client_id: clientId, outcome: "ok" });
@@ -522,9 +595,7 @@ export async function handleTokenExchange(
     const verifier = (form.code_verifier ?? "").trim();
     const clientId = (form.client_id ?? "").trim();
     const redirectUri = (form.redirect_uri ?? "").trim();
-    if (!code || !verifier) {
-      return { status: 400, body: { error: "invalid_request", error_description: "code and code_verifier are required" } };
-    }
+    if (!code || !verifier) return refuse("invalid_request", clientId, "invalid_request", "code and code_verifier are required");
     const codeHash = await sha256Hex(code);
     const row = await db
       .prepare("SELECT * FROM oauth_codes WHERE code_hash = ?")
@@ -539,36 +610,27 @@ export async function handleTokenExchange(
         expires_at: string;
         used_at: string | null;
       }>();
-    if (!row || row.used_at || row.expires_at <= nowIso()) {
-      return { status: 400, body: { error: "invalid_grant", error_description: "authorization code is invalid, expired, or already used" } };
+    const unusable = !row ? "code_unknown" : row.used_at ? "code_used" : row.expires_at <= nowIso() ? "code_expired" : null;
+    if (!row || unusable) {
+      return refuse(unusable ?? "code_unknown", clientId || row?.client_id || null, "invalid_grant", "authorization code is invalid, expired, or already used");
     }
     const used = await db
       .prepare("UPDATE oauth_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL")
       .bind(nowIso(), codeHash)
       .run();
-    if ((used.meta.changes ?? 0) !== 1) {
-      return { status: 400, body: { error: "invalid_grant", error_description: "authorization code already used" } };
-    }
-    if (clientId && clientId !== row.client_id) {
-      return { status: 400, body: { error: "invalid_grant", error_description: "client_id mismatch" } };
-    }
-    if (redirectUri && redirectUri !== row.redirect_uri) {
-      return { status: 400, body: { error: "invalid_grant", error_description: "redirect_uri mismatch" } };
-    }
+    if ((used.meta.changes ?? 0) !== 1) return refuse("code_used", row.client_id, "invalid_grant", "authorization code already used");
+    if (clientId && clientId !== row.client_id) return refuse("client_mismatch", clientId, "invalid_grant", "client_id mismatch");
+    if (redirectUri && redirectUri !== row.redirect_uri) return refuse("redirect_mismatch", row.client_id, "invalid_grant", "redirect_uri mismatch");
     const computedChallenge = await pkceChallengeS256(verifier);
-    if (!constantTimeEqual(computedChallenge, row.code_challenge)) {
-      return { status: 400, body: { error: "invalid_grant", error_description: "PKCE code_verifier check failed" } };
-    }
-    if (!(await isMember(db, row.subject))) return { status: 400, body: { error: "invalid_grant", error_description: "this member was removed" } };
+    if (!constantTimeEqual(computedChallenge, row.code_challenge)) return refuse("pkce_mismatch", row.client_id, "invalid_grant", "PKCE code_verifier check failed");
+    if (!(await isMember(db, row.subject))) return refuse("member_removed", row.client_id, "invalid_grant", "this member was removed");
     return { status: 200, body: await issueTokens(row.subject, row.client_id, row.scope) };
   }
 
   if (grantType === "refresh_token") {
     const rawRefresh = (form.refresh_token ?? "").trim();
     const clientId = (form.client_id ?? "").trim();
-    if (!rawRefresh) {
-      return { status: 400, body: { error: "invalid_request", error_description: "refresh_token is required" } };
-    }
+    if (!rawRefresh) return refuse("invalid_request", clientId, "invalid_request", "refresh_token is required");
     const refreshHash = await sha256Hex(rawRefresh);
     const row = await db
       .prepare("SELECT * FROM oauth_refresh_tokens WHERE token_hash = ?")
@@ -581,22 +643,19 @@ export async function handleTokenExchange(
         expires_at: string;
         revoked_at: string | null;
       }>();
-    if (!row || row.revoked_at || row.expires_at <= nowIso()) {
-      return { status: 400, body: { error: "invalid_grant", error_description: "refresh_token is invalid or expired" } };
+    const unusable = !row ? "refresh_unknown" : row.revoked_at ? "refresh_revoked" : row.expires_at <= nowIso() ? "refresh_expired" : null;
+    if (!row || unusable) {
+      return refuse(unusable ?? "refresh_unknown", clientId || row?.client_id || null, "invalid_grant", "refresh_token is invalid or expired");
     }
-    if (clientId && clientId !== row.client_id) {
-      return { status: 400, body: { error: "invalid_grant", error_description: "client_id mismatch" } };
-    }
+    if (clientId && clientId !== row.client_id) return refuse("client_mismatch", clientId, "invalid_grant", "client_id mismatch");
     const revoked = await db
       .prepare("UPDATE oauth_refresh_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL")
       .bind(nowIso(), refreshHash)
       .run();
-    if ((revoked.meta.changes ?? 0) !== 1) {
-      return { status: 400, body: { error: "invalid_grant", error_description: "refresh_token already rotated" } };
-    }
-    if (!(await isMember(db, row.subject))) return { status: 400, body: { error: "invalid_grant", error_description: "this member was removed" } };
+    if ((revoked.meta.changes ?? 0) !== 1) return refuse("refresh_revoked", row.client_id, "invalid_grant", "refresh_token already rotated");
+    if (!(await isMember(db, row.subject))) return refuse("member_removed", row.client_id, "invalid_grant", "this member was removed");
     return { status: 200, body: await issueTokens(row.subject, row.client_id, row.scope) };
   }
 
-  return { status: 400, body: { error: "unsupported_grant_type", error_description: "supported grant_types: authorization_code, refresh_token" } };
+  return refuse("unsupported_grant_type", (form.client_id ?? "").trim(), "unsupported_grant_type", "supported grant_types: authorization_code, refresh_token");
 }

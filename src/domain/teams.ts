@@ -1,5 +1,5 @@
 import type { Config } from "../env";
-import { NEW_HANDLE_RULE, codeRecord, isValidNewHandle, newAccessCode, normalizeHandle } from "../auth/builtin";
+import { NEW_HANDLE_RULE, TEAM_NAME_RULE, codeRecord, isValidNewHandle, newAccessCode, normalizeHandle } from "../auth/builtin";
 import { addOne, countSoFar, loginAllowed } from "../console/session";
 import { recordEvent, revokeAccess } from "../store/events";
 import { nowIso } from "./ids";
@@ -18,6 +18,9 @@ export const JOIN_ATTEMPTS_PURPOSE = "join";
 const TEAMS_TODAY_PURPOSE = "join-day";
 const DAY_MS = 86_400_000;
 
+/** Where a team is created: the sign-up page (/join) or the sign-in page an assistant opens (/authorize). */
+export type JoinVia = "join" | "authorize";
+
 export type CreatedTeam =
   | { ok: true; team: string; handle: string; identity: string; code: string }
   | { ok: false; team: string; handle: string; error: string; status: number };
@@ -29,31 +32,41 @@ export function teamFromUsername(handle: string): string {
   return isValidTenant(t) ? t : `${t.slice(0, 27).replace(/-$/, "")}-team`;
 }
 
-export async function createTeam(db: D1Database, cfg: Config, rawTeam: string, rawHandle: string, ip: string | undefined): Promise<CreatedTeam> {
+export async function createTeam(
+  db: D1Database,
+  cfg: Config,
+  rawTeam: string,
+  rawHandle: string,
+  ip: string | undefined,
+  via: JoinVia = "join",
+): Promise<CreatedTeam> {
   const typed = normalizeHandle(rawTeam);
   const handle = normalizeHandle(rawHandle);
-  const fail = (error: string, status: number, team = typed): CreatedTeam => ({ ok: false, team, handle, error, status });
-  if (!cfg.signupsOpen) return fail("Sign-up is paused on the hosted service for now. Try again later, or ask a team's admin to invite you.", 503);
-  if (!(await loginAllowed(db, ip, JOIN_ATTEMPTS_PURPOSE))) return fail("Too many attempts from this address. Try again in 10 minutes.", 429);
+  // Each refusal is recorded with the page it came from, so the console shows why sign-ups stop.
+  const fail = async (outcome: string, error: string, status: number): Promise<CreatedTeam> => {
+    await recordEvent(db, { kind: "console", name: "join", outcome, detail: { via } }, { unauthenticated: true });
+    return { ok: false, team: typed, handle, error, status };
+  };
+  if (!cfg.signupsOpen) return fail("signups_closed", "Sign-up is paused on the hosted service for now. Try again later, or ask a team's admin to invite you.", 503);
+  if (!(await loginAllowed(db, ip, JOIN_ATTEMPTS_PURPOSE))) return fail("rate_limited", "Too many attempts from this address. Try again in 10 minutes.", 429);
   const perDay = cfg.teamsPerIpPerDay;
   if (perDay > 0 && (await countSoFar(db, ip, TEAMS_TODAY_PURPOSE)) >= perDay) {
-    return fail(`This address has created ${perDay} teams today, the most the hosted service allows. Try again tomorrow, or ask a team's admin to invite you.`, 429);
+    return fail("daily_ip_cap", `This address has created ${perDay} teams today, the most the hosted service allows. Try again tomorrow, or ask a team's admin to invite you.`, 429);
   }
-  if (!isValidNewHandle(handle)) return fail(`Username: ${NEW_HANDLE_RULE}. team and all are reserved.`, 400);
-  if (typed && !isValidTenant(typed)) return fail("Team name: 3 to 32 lower-case letters, digits or hyphens, starting and ending with a letter or digit. Some names are reserved.", 400);
+  if (!isValidNewHandle(handle)) return fail("bad_handle", `Username: ${NEW_HANDLE_RULE}. team and all are reserved.`, 400);
+  if (typed && !isValidTenant(typed)) return fail("bad_team", "Team name: 3 to 32 lower-case letters, digits or hyphens, starting and ending with a letter or digit. Some names are reserved.", 400);
 
   // A typed name is used as it is. Without one: the username's own team, then a numbered one if that is taken.
   const base = typed || teamFromUsername(handle);
   const names = typed ? [base] : [base, ...[0, 1, 2].map(() => `${base.slice(0, 27).replace(/-$/, "")}-${100 + Math.floor(Math.random() * 900)}`)];
   for (const team of names) {
-    const made = await insertTeam(db, cfg, team, handle);
+    const made = await insertTeam(db, cfg, team, handle, via);
     if (made) {
       if (perDay > 0) await addOne(db, ip, TEAMS_TODAY_PURPOSE, DAY_MS);
       return made;
     }
   }
-  await recordEvent(db, { kind: "console", name: "join", outcome: "taken" }, { unauthenticated: true });
-  return fail(`The team name ${base} is taken. Choose another, or ask that team's admin to invite you.`, 409);
+  return fail("taken", `The team name ${base} is taken. Choose another, or ask that team's admin to invite you.`, 409);
 }
 
 /** What the live check under a "Create a team" form shows: free, taken, not allowed, or the name a blank field gets. */
@@ -69,7 +82,7 @@ export async function teamNameStatus(db: D1Database, rawTeam: string, rawHandle:
   const free = async (slug: string) => !(await db.prepare("SELECT 1 AS ok FROM tenants WHERE slug = ?").bind(slug).first());
   if (typed) {
     if (RESERVED_TENANTS.has(typed)) return { name: typed, state: "bad", message: `${typed} is reserved. Choose another name.` };
-    if (!isValidTenant(typed)) return { name: typed, state: "bad", message: "3 to 32 letters, digits or hyphens, starting and ending with a letter or digit." };
+    if (!isValidTenant(typed)) return { name: typed, state: "bad", message: `${TEAM_NAME_RULE}.` };
     return (await free(typed))
       ? { name: typed, state: "ok", message: `${typed} is available` }
       : { name: typed, state: "taken", message: `${typed} is taken. Choose another, or ask that team's admin to invite you.` };
@@ -82,7 +95,7 @@ export async function teamNameStatus(db: D1Database, rawTeam: string, rawHandle:
 }
 
 /** One try at a team name. Null when the name is taken. */
-async function insertTeam(db: D1Database, cfg: Config, team: string, handle: string): Promise<CreatedTeam | null> {
+async function insertTeam(db: D1Database, cfg: Config, team: string, handle: string, via: JoinVia): Promise<CreatedTeam | null> {
   const identity = qualify(team, handle);
   const code = newAccessCode();
   const { salt, hash, lookup } = await codeRecord(code);
@@ -101,7 +114,7 @@ async function insertTeam(db: D1Database, cfg: Config, team: string, handle: str
     db.prepare("UPDATE tenants SET name = ? WHERE slug = ? AND name = ?").bind(team, team, attempt),
   ]);
   if ((done[0]?.meta.changes ?? 0) !== 1) return null;
-  await recordEvent(db, { kind: "console", name: "join", subject: identity, outcome: "ok" });
+  await recordEvent(db, { kind: "console", name: "join", subject: identity, outcome: "ok", detail: { via } });
   return { ok: true, team, handle, identity, code };
 }
 
