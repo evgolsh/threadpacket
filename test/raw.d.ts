@@ -12,5 +12,5 @@ declare module "*?inline" {
 
 /** Vite's import.meta.glob: the matching files, keyed by path. */
 interface ImportMeta {
-  glob(pattern: string | string[], options?: { eager?: boolean; query?: string; import?: string }): Record<string, unknown>;
+  glob(pattern: string | string[], options?: { eager?: boolean; query?: string; import?: string; exhaustive?: boolean }): Record<string, unknown>;
 }

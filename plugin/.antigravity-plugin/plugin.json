@@ -4,7 +4,7 @@
   "displayName": "Threadpacket",
   "version": "0.4.4",
   "description": "Send ephemeral packets from one AI agent or assistant to another: the agent's brief of the work so far, with the original files.",
-  "logo": "assets/icon.png",
+  "logo": ".claude-plugin/icon.png",
   "suggestedPrompts": [
     "What packets are waiting for me in Threadpacket?",
     "Send myself a packet with a brief of our work so far",

@@ -11,7 +11,7 @@ import codexPlugin from "../plugin/.codex-plugin/plugin.json";
 import antigravityMcp from "../plugin/mcp_config.json";
 import claudeMcp from "../plugin/.mcp.json";
 import agentMcp from "../plugin/mcp.json";
-import iconPng from "../plugin/assets/icon.png?inline";
+import iconPng from "../plugin/.claude-plugin/icon.png?inline";
 
 /** Width and height from a PNG's IHDR chunk. */
 function pngSize(dataUrl: string): { width: number; height: number } {
@@ -71,15 +71,19 @@ describe("plugin manifests", () => {
   it("the Cursor manifest points inside the repository, with a square logo", () => {
     // Cursor resolves relative paths against the repository root and turns the logo into a raw.githubusercontent.com URL.
     for (const path of [cursor.logo, cursor.skills, cursor.mcpServers]) expect(path).not.toMatch(/^(\/|\.\.|[a-z]+:)/);
-    expect(cursor.logo).toBe("plugin/assets/icon.png");
+    expect(cursor.logo).toBe("plugin/.claude-plugin/icon.png");
     expect(pngSize(iconPng)).toEqual({ width: 512, height: 512 });
   });
 
-  it("the plugin folder holds no images or fonts the Claude directory cannot check", () => {
-    // The directory's automated review passes well-formed PNG images and refuses a version with SVG or font files.
-    const unchecked = Object.keys(import.meta.glob("../plugin/**/*.{svg,ttf,otf,woff,woff2,eot}", { query: "?url" }));
-    expect(unchecked).toEqual([]);
-    expect(agentPlugin.extensions["com.openai"].interface.composerIcon).toBe("./assets/icon.png");
+  it("the plugin folder holds one image, the Claude directory icon at .claude-plugin/icon.png", () => {
+    // The directory's automated review refuses a version with images or fonts outside .claude-plugin/icon.png.
+    const images = Object.keys(
+      import.meta.glob("../plugin/**/*.{png,jpg,jpeg,gif,webp,svg,ico,ttf,otf,woff,woff2,eot}", { query: "?url", exhaustive: true }),
+    );
+    expect(images).toEqual(["../plugin/.claude-plugin/icon.png"]);
+    expect(claudePlugin.icon).toBe("./.claude-plugin/icon.png");
+    expect(agentPlugin.extensions["com.openai"].interface.composerIcon).toBe("./.claude-plugin/icon.png");
+    expect(agentPlugin.extensions["com.openai"].interface.logo).toBe("./.claude-plugin/icon.png");
   });
 
   it("the Antigravity manifest fits the v1 schema and Marketplace rules", () => {
@@ -93,7 +97,7 @@ describe("plugin manifests", () => {
     expect(antigravityPlugin.displayName).not.toMatch(/^(Antigravity|Gemini|Claude|Cursor)\b/i);
     expect(antigravityPlugin.description.length).toBeGreaterThanOrEqual(40);
     expect(antigravityPlugin.description.length).toBeLessThanOrEqual(200);
-    expect(antigravityPlugin.logo).toBe("assets/icon.png");
+    expect(antigravityPlugin.logo).toBe(".claude-plugin/icon.png");
     expect(antigravityPlugin.logo).not.toMatch(/^(\/|\.\.|[a-z]+:)/);
     expect(antigravityPlugin.suggestedPrompts.length).toBeGreaterThanOrEqual(1);
     expect(antigravityPlugin.suggestedPrompts.length).toBeLessThanOrEqual(3);
