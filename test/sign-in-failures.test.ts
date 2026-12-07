@@ -91,7 +91,7 @@ describe("a sign-in request that can never finish", () => {
     expect(signInHtml).not.toContain('value="joe"');
 
     expect((await eventsOf(client_id)).map((e) => [e.kind, e.name, e.subject, e.outcome])).toEqual([
-      ["sign_in", "page", null, "missing_pkce"],
+      ["sign_in", "authorize", null, "missing_pkce"],
       ["sign_in", "create_team", null, "missing_pkce"],
       ["sign_in", null, null, "missing_pkce"],
     ]);
@@ -130,10 +130,10 @@ describe("what a sign-in page open records", () => {
     expect((await fetchAs(ctl, `/authorize?${new URLSearchParams({ ...params, redirect_uri: "" })}`)).status).toBe(200);
     expect((await fetchAs(ctl, `/authorize?${new URLSearchParams({ ...params, redirect_uri: "javascript:alert(1)" })}`)).status).toBe(200);
     expect((await eventsOf(client_id)).map((e) => [e.name, e.outcome])).toEqual([
-      ["page", "ok"],
-      ["page", "redirect_uri_mismatch"],
-      ["page", "missing_redirect_uri"],
-      ["page", "bad_redirect_uri"],
+      ["authorize", "ok"],
+      ["authorize", "redirect_uri_mismatch"],
+      ["authorize", "missing_redirect_uri"],
+      ["authorize", "bad_redirect_uri"],
     ]);
 
     const unknown = `client_unknown_${uid()}`;
@@ -294,7 +294,7 @@ describe("the console", () => {
     expect(ops.status).toBe(200);
     const problems = /<div class="t">Problems[\s\S]*?<\/section>/.exec(await ops.text())![0];
     expect(problems).toContain("failed sign-ins and sign-ups");
-    expect(problems).toContain('sign-in <span class="muted small">· page</span>');
+    expect(problems).toContain('sign-in <span class="muted small">· authorize</span>');
     expect(problems).toContain("missing_pkce");
     expect(problems).toContain("Console Chat");
     expect(problems).toContain("sign-up");

@@ -206,7 +206,7 @@ export function createApp(): Hono<{ Bindings: Env; Variables: Variables }> {
     const problem = checked.problem ?? requestProblem(params);
     // Every sign-in an assistant opens, and why one cannot go on: the console shows where sign-ins stop.
     if (params.client_id || params.redirect_uri) {
-      await recordEvent(c.env.DB, { kind: "sign_in", name: "page", client_id: params.client_id || null, outcome: problem ?? "ok" }, { unauthenticated: true });
+      await recordEvent(c.env.DB, { kind: "sign_in", name: "authorize", client_id: params.client_id || null, outcome: problem ?? "ok" }, { unauthenticated: true });
     }
     const nonce = problem ? "" : authorizeNonce(cfg, client);
     // A browser that has never signed in here sees "Create a team" first.
