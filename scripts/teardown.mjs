@@ -20,6 +20,9 @@ const dbName = pick(/"database_name"\s*:\s*"([^"]+)"/);
 const rawKvId = pick(/"binding"\s*:\s*"FILES"\s*,\s*"id"\s*:\s*"([^"]*)"/);
 const kvId = rawKvId && !/^0+$/.test(rawKvId) ? rawKvId : null;
 const bucket = pick(/"bucket_name"\s*:\s*"([^"]+)"/);
+// The account setup chose: every command below runs there, also when the login has several accounts.
+const accountId = /^\s*"account_id"\s*:\s*"([^"]+)"/m.exec(cfg)?.[1] ?? null;
+if (accountId) process.env.CLOUDFLARE_ACCOUNT_ID = accountId;
 
 let who = "";
 try {
@@ -28,7 +31,8 @@ try {
   console.error("Not signed in to Cloudflare. Run: npx wrangler login");
   process.exit(1);
 }
-const account = /│\s*([^│]+?)\s*│\s*([0-9a-f]{32})\s*│/.exec(who);
+const accounts = [...who.matchAll(/│\s*([^│]+?)\s*│\s*([0-9a-f]{32})\s*│/g)];
+const account = accountId ? (accounts.find((a) => a[2] === accountId) ?? [null, "from the config", accountId]) : accounts[0];
 console.log(`Account: ${account ? `${account[1]} (${account[2]})` : "see npx wrangler whoami"}`);
 console.log(`Config:  ${cfgFile}`);
 console.log(`This removes, for good:`);

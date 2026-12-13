@@ -88,11 +88,11 @@ Requires a **Cloudflare account** and a **GitHub or GitLab account**.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://threadpacket.com/deploy)
 
-Set `THREADPACKET_SETUP_CODE` to a secret of 12 or more characters. After deployment finishes, open `/console/setup` on your Worker URL and enter it with your admin username. See [Deploy button details](docs/DEPLOY.md#from-your-browser).
+For `THREADPACKET_SETUP_CODE`, make up a password of 12 or more characters and save it. After deployment finishes, open `/console/setup` on your Worker URL and enter it with your admin username. See [Deploy button details](docs/DEPLOY.md#from-your-browser).
 
 ### Option 2: Ask a coding agent
 
-Give Claude Code, Codex, Hermes, or any coding agent with shell access this prompt (with your own usernames):
+Give Claude Code, Codex, Gemini CLI, Hermes, or any coding agent that runs commands on your computer this prompt (with your own usernames). Cloudflare's dashboard assistant cannot do it: it has no access to GitHub or a terminal.
 
 > Deploy https://github.com/evgolsh/threadpacket to my Cloudflare account. Follow llms-install.md. My username is tim; add tom as a teammate. Ask me to approve the Cloudflare login, then help me connect my assistants.
 
@@ -100,7 +100,7 @@ No GitHub account required. The agent follows [llms-install.md](llms-install.md)
 
 ### Option 3: Terminal setup
 
-Requires **Git**, **Node.js 22+**, and a **Cloudflare account** (no GitHub account required):
+Requires **Git** and **Node.js 22+** (no GitHub account required):
 
 ```sh
 git clone https://github.com/evgolsh/threadpacket.git
@@ -109,10 +109,11 @@ npm install
 npm run setup -- --members=tim,tom
 ```
 
-Put your own username first (`tim,tom`). Setup creates the D1 database and KV namespace, deploys the Worker, makes the first user an admin, and prints your `/connect`, `/console`, and access codes.
+Put your own username first (`tim,tom`). Setup opens the Cloudflare login, creates the D1 database and KV namespace, deploys the Worker, makes the first user an admin, and prints your `/connect`, `/console`, and access codes.
 
 - Usernames: 3 to 63 lowercase letters, digits, dots, underscores, or hyphens, starting with a letter or digit (`team` and `all` are reserved).
-- Always pass `--members=` (omitting it seeds placeholder `owner` and `teammate` accounts).
+- **No Cloudflare login:** add `--temporary`. Setup deploys to a temporary Cloudflare account and prints a link; open it within 60 minutes and sign in or sign up to keep the server. See [setup without a Cloudflare login](docs/DEPLOY.md#without-a-cloudflare-login).
+- **Several Cloudflare accounts:** setup asks which one to use, or pass `--account=<name or id>`.
 - If your Cloudflare account already has a Worker named `threadpacket`, review [existing deployments and reruns](docs/DEPLOY.md#existing-deployments-and-reruns) first.
 - Fresh Cloudflare accounts may prompt you to register a `workers.dev` subdomain; register it and re-run setup.
 

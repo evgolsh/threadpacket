@@ -4,14 +4,14 @@ Use this guide when asked to deploy Threadpacket into the user's Cloudflare acco
 
 If the user only wants to send files and instructions to a partner's or teammate's assistant, they do not need a deployment: the free hosted service works without one. Point them to https://threadpacket.com/llms.txt instead, and continue here only if they want their own private server.
 
-You need command execution on the computer where the deployment clone will be kept. If this chat has no such access, say so and give the user the [README terminal steps](README.md#run-it-yourself). Do not claim to have installed anything. Running on a remote computer is possible, but requires the remote Cloudflare login flow below and deliberate retention of that clone.
+You need command execution on the computer where the deployment clone will be kept. If this chat has no such access, say so and give the user the [README terminal steps](README.md#option-3-terminal-setup). The assistant in Cloudflare's dashboard is one example: it has no access to GitHub or a terminal. Do not claim to have installed anything. Running on a remote computer is possible, but requires the remote Cloudflare login flow below and deliberate retention of that clone.
 
 ## 1. Establish intent and prerequisites
 
 Before creating or changing cloud resources, confirm any answers not already supplied:
 
 1. **The user's own Threadpacket username**, explicitly first in the initial list. Ask for teammates only if they want to seed them now; one username is enough. For the fictional Acme example, `tim` is the owner and `tom` is a teammate. Never infer the owner from a computer login or reuse placeholder users.
-2. **The Cloudflare account to deploy into**, whether an account already exists, and whether it already contains a Threadpacket deployment. If not registered, the user creates a free account at https://dash.cloudflare.com/sign-up.
+2. **The Cloudflare account to deploy into**, whether an account already exists, and whether it already contains a Threadpacket deployment. If they have no account, or cannot sign in from this computer, offer the [temporary account](#no-cloudflare-login): they sign in or sign up at the end, by opening a link.
 3. Permission to provision or reuse the intended Worker, D1 database and KV namespace. If a Worker called `threadpacket` already exists, **stop and resolve whether updating it is intended**. Check for existing configured resources or the fallback names `threadpacket` and `threadpacket-FILES`.
 
 Prerequisites are Git CLI, **Node.js 22+** and npm. The installed Wrangler package declares `engines.node: >=22.0.0`; Node 20 is insufficient. Verify the environment rather than trusting an old global Wrangler:
@@ -32,11 +32,11 @@ Validate usernames **before** the script deploys:
 
 - 3 to 63 lowercase characters, starting with a letter or digit, then letters, digits, `.`, `_` or `-`.
 - No `team` or `all`; no blanks or duplicates.
-- The user's own username must be first and valid. The script skips invalid entries and grants admin to the first entry it successfully seeds.
+- The user's own username must be first and valid. The first one becomes the admin. The script stops on an invalid or repeated username before it changes anything.
 
-Always use **`--members=tim,tom` with the equals sign**, substituting the confirmed usernames. The script does not parse `--members tim,tom`. Omitting the option seeds `owner,teammate`; do not use that default. The script has no dry-run mode: **do not run `npm run setup -- --help` to inspect options**, because it still runs the setup.
+Pass `--members=tim,tom`, substituting the confirmed usernames. On a new server the script stops without it. `npm run setup -- --help` lists the options and changes nothing; there is no dry-run mode.
 
-Do not assume setup prompts for an account, Worker name or resource-collision confirmation. If Wrangler can access multiple accounts, resolve the intended account/configuration before provisioning. If you cannot establish the target safely with read-only inspection, ask the user rather than guessing. Changing only the Worker name does not guarantee isolation because fallback resource names are fixed.
+If the Cloudflare login has several accounts, the script lists them and stops before it creates anything. Ask the user which one to use, then pass `--account=<name or id>`; do not choose for them. The script does not ask about the Worker name or about redeploying an existing Worker. Changing only the Worker name does not guarantee isolation because fallback resource names are fixed.
 
 ## 2. Clone, authenticate and deploy
 
@@ -71,6 +71,24 @@ Ask the user to open the displayed verification URL and approve the displayed de
 
 Do not put Cloudflare login secrets, tokens or approval codes in repository files, packets or a final report. Do not replace a blocked login with an unapproved API token or an unrelated account. Account creation and Cloudflare account-specific requirements remain manual.
 
+### No Cloudflare login
+
+If the user has no Cloudflare account, or the login cannot be completed on this computer, setup can deploy to a temporary Cloudflare account. First tell the user that this accepts Cloudflare's [Terms of Service](https://www.cloudflare.com/terms/) and [Privacy Policy](https://www.cloudflare.com/privacypolicy/), and get their yes. Then:
+
+```sh
+npm run setup -- --members=tim --temporary
+```
+
+The output ends with a claim link. Give it to the user at once, with its deadline:
+
+- They must **finish the claim within 60 minutes**: open the link, sign in to Cloudflare or sign up, and confirm. Otherwise Cloudflare deletes the server and everything on it.
+- Anyone with the link can claim the server. Give it only to the user, and keep it out of files, packets and logs.
+- The server gets a Cloudflare account of its own. If the user wants it in an account they already have, use the normal login instead.
+
+After the claim, run `npx wrangler login` (the user approves it), then `npm run setup` in the same clone. It finds the claimed server, saves its account and deploys once more. Members and codes stay. Tell the user if this step is still open: updates do not work without it.
+
+`--temporary` works only while Wrangler is signed out. Do not sign the user out of an existing login to use it.
+
 ### Run setup
 
 For an owner named `tim`:
@@ -83,11 +101,11 @@ For owner `tim` and teammate `tom`, use `npm run setup -- --members=tim,tom` ins
 
 The script:
 
-1. Checks Cloudflare authentication.
+1. Checks Cloudflare authentication and settles the account.
 2. Copies `wrangler.jsonc` to gitignored `wrangler.local.jsonc` (if absent), reuses or creates D1 `threadpacket`, and writes its ID to `wrangler.local.jsonc`.
-3. Reuses or creates the `FILES` KV namespace, writing its ID to `wrangler.local.jsonc`. R2 is used only when explicitly configured and is not the default route.
+3. Reuses or creates the KV namespace `threadpacket-FILES`, writing its ID to `wrangler.local.jsonc`. Any other namespace is left alone. R2 is used only when explicitly configured and is not the default route.
 4. Applies the schema via D1 migrations, builds fonts/demo assets and deploys the Worker.
-5. Checks the members table. **Only if empty**, seeds the requested members and grants the first valid seeded member console admin access.
+5. Checks the members table. **Only if empty**, seeds the requested members and grants the first one console admin access.
 6. Prints the live server `/mcp`, guide `/connect` and admin `/console` URLs, plus newly generated member access codes **once**.
 
 Use the actual output URL. The script can fall back to a placeholder if it cannot parse a `workers.dev` URL; that fallback is not proof of a live deployment. Resolve the real address before proceeding.

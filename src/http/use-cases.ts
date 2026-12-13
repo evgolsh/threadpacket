@@ -81,6 +81,7 @@ const PAGE_CSS = `
   .install-box h3 { font-size:16px; font-weight:600; letter-spacing:-.02em; }
   .install-box p { font-size:12.5px; line-height:1.52; color:var(--muted); }
   .install-box code { font:500 11px var(--mono); background:var(--panel); border:1px solid var(--line-soft); border-radius:4px; padding:1px 4px; overflow-wrap:anywhere; }
+  .install-box code.flag { white-space:nowrap; }
   .install-box pre { margin:2px 0; padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:6px; font:11px/1.6 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
   .install-box pre code { border:0; padding:0; background:none; }
   .install-box blockquote { margin:2px 0; padding:9px 11px; background:var(--panel); border:1px solid var(--line); border-left:2.5px solid var(--accent); border-radius:6px; font-size:12px; line-height:1.48; overflow-wrap:anywhere; }
@@ -231,24 +232,25 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
       </div>
       <div class="install-cols">
         <article class="install-box">
-          <span class="opt-k">01 · Browser</span>
-          <h3>Deploy to Cloudflare</h3>
-          <p>Creates Worker, D1, and KV on your account. Set <code>THREADPACKET_SETUP_CODE</code> (12+ chars), then finish at <code>/console/setup</code>.</p>
-          <a class="deploy-button" href="${DEPLOY_PATH}" target="_blank" rel="noopener"><img src="/img/deploy-to-cloudflare.svg" width="184" height="39" alt="Deploy to Cloudflare"></a>
-        </article>
-        <article class="install-box">
-          <span class="opt-k">02 · Coding agent</span>
-          <h3>Ask a coding assistant</h3>
-          <p>Paste into Claude Code, Codex, Antigravity, Gemini CLI, or Hermes:</p>
-          <blockquote>Deploy https://github.com/evgolsh/threadpacket to my Cloudflare account following llms-install.md. My username is tim; add tom.</blockquote>
-        </article>
-        <article class="install-box">
-          <span class="opt-k">03 · Terminal</span>
+          <span class="opt-k">01 · Terminal</span>
           <h3>Run setup yourself</h3>
           <p>Requires Git, Node.js 22+, and a free Cloudflare account:</p>
           <pre><code>git clone https://github.com/evgolsh/threadpacket.git
 cd threadpacket && npm i
 npm run setup -- --members=tim,tom</code></pre>
+          <p>No Cloudflare login yet? Add <code class="flag">--temporary</code> to deploy first and claim a new Cloudflare account by link.</p>
+        </article>
+        <article class="install-box">
+          <span class="opt-k">02 · Coding agent</span>
+          <h3>Ask a coding agent</h3>
+          <p>Paste into a coding agent that can run terminal commands (Claude Code, Codex, Antigravity, Gemini CLI, or Hermes):</p>
+          <blockquote>Deploy https://github.com/evgolsh/threadpacket to my Cloudflare account following llms-install.md. My username is tim; add tom as a teammate.</blockquote>
+        </article>
+        <article class="install-box">
+          <span class="opt-k">03 · Browser</span>
+          <h3>Deploy to Cloudflare</h3>
+          <p>Requires a Cloudflare account and a GitHub or GitLab account. Set <code>THREADPACKET_SETUP_CODE</code> to any 12+ character secret (for example from a password manager), then finish at <code>/console/setup</code>.</p>
+          <a class="deploy-button" href="${DEPLOY_PATH}" target="_blank" rel="noopener"><img src="/img/deploy-to-cloudflare.svg" width="184" height="39" alt="Deploy to Cloudflare"></a>
         </article>
       </div>
       <details class="walkthrough-bar" id="walkthrough">

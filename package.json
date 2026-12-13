@@ -11,7 +11,7 @@
     "setup": "node scripts/deploy.mjs",
     "member:add": "node scripts/member.mjs",
     "admin": "node scripts/admin.mjs",
-    "test": "vitest run",
+    "test": "vitest run && node --test test/setup-script.node.mjs",
     "typecheck": "tsc --noEmit",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
@@ -36,7 +36,7 @@
         "description": "Workers KV namespace for the original files sent with a packet, of any type. Created for you; on the free plan."
       },
       "THREADPACKET_SETUP_CODE": {
-        "description": "A code you choose, 12 characters or more (for example from `openssl rand -base64 18`). After deploying, open `/console/setup` on your Worker and enter it to become the admin. It works only while no admin exists."
+        "description": "A password you make up now, 12 characters or more. Save it: after deploying, open `/console/setup` on your Worker and enter it to become the admin. It works only while no admin exists."
       }
     }
   },

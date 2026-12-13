@@ -4,7 +4,7 @@ Requirements: Node 22+ and npm. No Cloudflare account is needed for tests or loc
 
 ```sh
 npm install
-npm test          # vitest inside workerd, with local D1, KV and R2
+npm test          # vitest inside workerd, with local D1, KV and R2, then the setup script against a stand-in for Wrangler
 npm run typecheck
 ```
 

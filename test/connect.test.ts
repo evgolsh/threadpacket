@@ -309,6 +309,8 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).toContain('<img src="/img/deploy-to-cloudflare.svg" width="184" height="39" alt="Deploy to Cloudflare">');
     expect(html).toContain("THREADPACKET_SETUP_CODE");
     expect(html).toContain("npm run setup -- --members=tim,tom");
+    expect(html).toContain("My username is tim; add tom as a teammate.");
+    expect(html).toContain('<code class="flag">--temporary</code>');
     expect(html.match(/href="\/deploy"/g)).toHaveLength(1);
     expect(html).toContain('<a class="nav-link nav-secondary" href="/login">Sign in</a>');
     expect(html).toContain('href="/llms.txt"');

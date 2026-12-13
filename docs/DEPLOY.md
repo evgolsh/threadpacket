@@ -1,6 +1,6 @@
 # Deploy and connect
 
-There are three ways to install Threadpacket, and each one creates the same private server on your Cloudflare account: [from your browser](#from-your-browser) with the Deploy button, [with a coding assistant](#ask-a-coding-assistant), or by [running setup yourself](#run-it-yourself). The [README](../README.md#your-own-private-server) has the short version. Install once for your whole team; teammates and new assistants only sign in.
+There are three ways to install Threadpacket, and each one creates the same private server on your Cloudflare account: [from your browser](#from-your-browser) with the Deploy button, [with a coding assistant](#ask-a-coding-assistant), or by [running setup yourself](#run-it-yourself). The [README](../README.md#self-host-on-cloudflare) has the short version. Install once for your whole team; teammates and new assistants only sign in.
 
 Threadpacket runs on Cloudflare Workers with D1 for members, packets and OAuth state, and Workers KV for files by default. The Worker is its own OAuth 2.1 server; no external identity provider is needed. Default private installs need no payment method or R2 subscription, within Cloudflare's free-plan limits.
 
@@ -8,7 +8,7 @@ Threadpacket runs on Cloudflare Workers with D1 for members, packets and OAuth s
 
 You need a **Cloudflare account** and a **GitHub or GitLab account**. [Deploy to Cloudflare](https://threadpacket.com/deploy) copies the repository to your GitHub or GitLab account, creates the D1 database and KV namespace, and runs `npm run deploy` through Cloudflare's build flow.
 
-1. In the deploy form, set `THREADPACKET_SETUP_CODE` to a private random code of 12 or more characters. [`.dev.vars.example`](../.dev.vars.example) describes it.
+1. In the deploy form, make up a password of 12 or more characters for `THREADPACKET_SETUP_CODE`, and save it. [`.dev.vars.example`](../.dev.vars.example) describes it.
 2. After the deploy, open `/console/setup` on your new server. Enter the setup code and your username.
 3. Save the **access code** it shows once. You and your assistants sign in with it. The setup code only creates the first admin.
 4. Connect your assistant and add teammates as described [below](#console-members-and-assistant-connections). Nobody deploys again.
@@ -17,11 +17,11 @@ The setup page works only while there is no admin and the secret has 12 or more 
 
 ## Ask a coding assistant
 
-Claude Code, Codex, Gemini CLI, Hermes or any assistant that can run commands on your computer can install Threadpacket. Give it the request in the [README](../README.md#ask-a-coding-assistant). It follows [llms-install.md](../llms-install.md), which runs the same setup as [Run it yourself](#run-it-yourself) and checks for an existing deployment first. You approve the Cloudflare login and each assistant connection yourself.
+Claude Code, Codex, Gemini CLI, Hermes or any assistant that can run commands on your computer can install Threadpacket. Give it the request in the [README](../README.md#option-2-ask-a-coding-agent). The assistant in Cloudflare's dashboard cannot: it has no access to GitHub or a terminal. It follows [llms-install.md](../llms-install.md), which runs the same setup as [Run it yourself](#run-it-yourself) and checks for an existing deployment first. You approve the Cloudflare login and each assistant connection yourself.
 
 ## Run it yourself
 
-Prerequisites: **Node.js 22+**, npm, **Git** and a **Cloudflare account**. Wrangler declares Node `>=22.0.0`. No GitHub account or fork is required to clone this public repository.
+Prerequisites: **Node.js 22+**, npm and **Git**, and a **Cloudflare account**, which you can also [make at the end](#without-a-cloudflare-login). Wrangler declares Node `>=22.0.0`. No GitHub account or fork is required to clone this public repository.
 
 Replace `tim` with your own username, first in the list. Add `tom` only if you want to seed that teammate now:
 
@@ -32,22 +32,35 @@ npm install
 npm run setup -- --members=tim,tom
 ```
 
-For yourself only, use `--members=tim`. Always supply the `--members=...` form: omitting it seeds the script's placeholder users `owner,teammate`. Usernames must be unique, 3 to 63 lowercase letters, digits, dots, underscores or hyphens, starting with a letter or digit; `team` and `all` are reserved.
+For yourself only, use `--members=tim`. Without `--members`, setup asks for the usernames, or stops when nobody is there to answer. `npm run setup -- --help` lists the options. Usernames must be unique, 3 to 63 lowercase letters, digits, dots, underscores or hyphens, starting with a letter or digit; `team` and `all` are reserved.
 
 ### What setup does
 
 [`scripts/deploy.mjs`](../scripts/deploy.mjs):
 
-1. Checks `npx wrangler whoami`; opens `npx wrangler login` if authentication is needed. You sign in and approve Cloudflare access yourself.
+1. Checks `npx wrangler whoami`; opens `npx wrangler login` if authentication is needed. You sign in and approve Cloudflare access yourself. If the login has several accounts, setup asks which one to use, or takes `--account=<name or id>`, and saves the choice as `account_id` in `wrangler.local.jsonc`.
 2. Creates gitignored `wrangler.local.jsonc` from `wrangler.jsonc` (if not already present), reuses or creates your account's D1 database named `threadpacket`, and writes its ID into `wrangler.local.jsonc` so tracked `wrangler.jsonc` stays clean.
-3. Does the same for the `FILES` KV namespace, writing its ID into `wrangler.local.jsonc`. An explicitly configured R2 bucket takes a separate path; R2 is not needed for the default install.
+3. Does the same for the KV namespace `threadpacket-FILES` (binding `FILES`), writing its ID into `wrangler.local.jsonc`. A namespace with any other name is left alone. An explicitly configured R2 bucket takes a separate path; R2 is not needed for the default install.
 4. Applies D1 migrations, builds static assets and deploys the Worker.
-5. **Only if the members table is empty**, seeds the requested usernames and grants the first valid seeded username admin access.
+5. **Only if the members table is empty**, seeds the requested usernames and grants the first one admin access.
 6. Prints the deployment's `/mcp`, `/connect` and `/console` URLs, and any newly created access codes **once**.
 
 Save codes privately in a password manager. Open the printed `/console` URL and sign in with your first username and code. **Do not use `/console/setup` or set `THREADPACKET_SETUP_CODE` for this CLI flow**: the admin already exists.
 
 For an account with Workers ready, Cloudflare login/consent is normally the only Cloudflare browser step; resource provisioning is automated. **Fresh accounts may need Workers onboarding and a `workers.dev` subdomain.** Setup captures Wrangler's deploy output, so interactive subdomain-registration prompts may not be visible. If deployment reports this requirement or stops there, complete Workers onboarding in Cloudflare, then retry from the same clone with its saved bindings. Do not assume a fully unattended cold-account install. Account creation, account selection and consent remain your responsibility; an assistant cannot approve these on your behalf.
+
+### Without a Cloudflare login
+
+```sh
+npm run setup -- --members=tim,tom --temporary
+```
+
+Setup deploys to a [temporary Cloudflare account](https://developers.cloudflare.com/workers/platform/claim-deployments/) and prints a claim link with the server's address and access codes. Using it accepts Cloudflare's [Terms of Service](https://www.cloudflare.com/terms/) and [Privacy Policy](https://www.cloudflare.com/privacypolicy/).
+
+1. Open the claim link **within 60 minutes**, sign in to Cloudflare or sign up, and finish the claim. Cloudflare deletes an unclaimed server with everything on it. Anyone with the link can claim the server, so keep it private.
+2. In the same clone, run `npx wrangler login`, then `npm run setup`. It finds the claimed server, saves its account and deploys once more. Members and codes stay as they are. Do this before your first update.
+
+The server lands in a Cloudflare account of its own, next to any account you already have. To put it in an existing account, run setup without `--temporary`. It works only while Wrangler is signed out.
 
 ### Remote terminal or headless coding assistant
 
@@ -59,13 +72,14 @@ npx wrangler whoami
 npm run setup -- --members=tim
 ```
 
-Open the URL and complete the device-code approval yourself. Setup itself does not select device login; it uses normal `wrangler login` when unauthenticated. `--browser=false` suppresses browser launch but does not replace the localhost callback with device authentication.
+Open the URL and complete the device-code approval yourself. Setup itself does not select device login; it uses normal `wrangler login` when unauthenticated. Or skip the login with [`--temporary`](#without-a-cloudflare-login). `--browser=false` suppresses browser launch but does not replace the localhost callback with device authentication.
 
 ### Existing deployments and reruns
 
-**Stop before setup if this account already has a Worker named `threadpacket`, or resources named `threadpacket` / `threadpacket-FILES`, unless you intend to reuse that deployment.** Setup is not an isolated-instance wizard and does not ask before redeploying an existing Worker. Check the selected account, Worker name and bindings first. If you have several Cloudflare accounts, resolve which one Wrangler will use before provisioning anything.
+**Stop before setup if this account already has a Worker named `threadpacket`, or resources named `threadpacket` / `threadpacket-FILES`, unless you intend to reuse that deployment.** Setup is not an isolated-instance wizard and does not ask before redeploying an existing Worker. Check the selected account, Worker name and bindings first. If you have several Cloudflare accounts, setup asks which one to use before it creates anything.
 
-- Setup writes resource IDs into gitignored `wrangler.local.jsonc`. Keep that clone and its `wrangler.local.jsonc` file for future updates and admin commands.
+- Setup writes the account and resource IDs into gitignored `wrangler.local.jsonc`. Keep that clone and its `wrangler.local.jsonc` file for future updates and admin commands. If the saved IDs are not in the account you are signed in to, setup stops and changes nothing.
+- From a new clone, setup takes up a server whose database is `threadpacket` and whose KV namespace is `threadpacket-FILES`. If the namespace has another name, setup stops and shows the IDs to put in `wrangler.local.jsonc`.
 - `--members` is initial seeding, not member synchronization. With existing members it adds nobody, resets no codes and grants no new admin. Use Members, `member:add`, or `admin` instead.
 - Rerunning setup redeploys and applies pending migrations. It is not a database reset and does not reprint old codes.
 - A partially failed seed may leave members but no admin. Inspect the failure; use `npm run admin -- tim` to grant an existing intended member access. Reset a lost code separately, with consent.
