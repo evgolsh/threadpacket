@@ -13,12 +13,17 @@ const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 export interface Step {
+  /** Empty when the button and its hint say it all. */
   text: string;
   command?: string;
   /** Compact inline address with a Copy chip (for steps where it's prefilled and shown to verify or copy by hand). */
   address?: string;
-  /** A link shown as the step's main button, with a line on what it opens; `text` then gives the manual route, with `address` if it needs one. */
+  /** What the Copy button next to `command` is called for a screen reader, when the step's command needs its own name. */
+  copyLabel?: string;
+  /** A link shown as the step's main button, with a line on what it opens or what to select there; `text` then gives the manual route, with `address` if it needs one. */
   button?: { label: string; href: string; hint: string };
+  /** Folds `text` and `address` under this label. */
+  fold?: string;
 }
 
 export type Level = "tested" | "partial" | "docs";
@@ -36,6 +41,8 @@ export interface Host {
   status: string;
   intro?: string;
   steps: Step[];
+  /** How to address the assistant for the first packet, when it takes more than "Ask <name>:". */
+  ask?: string;
   warn?: string;
   note?: string;
   source: { label: string; url: string };
@@ -94,12 +101,13 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
         {
           text: "Install the Threadpacket plugin from the [Hermes catalog](https://hermes-agent.nousresearch.com/docs/plugins/threadpacket), and enable it if asked. It adds the skill that writes the brief:",
           command: "hermes plugins install threadpacket",
+          copyLabel: "Copy the plugin install command",
         },
-        { text: "Add the server with OAuth, so you can sign in:", command: `hermes mcp add threadpacket --url ${url} --auth oauth` },
+        { text: "Add the server with OAuth, so you can sign in:", command: `hermes mcp add threadpacket --url ${url} --auth oauth`, copyLabel: "Copy the add server command" },
         {
           text: "In your profile's `config.yaml`, add `trust: untrusted` to the `threadpacket` entry under `mcp_servers`, so Hermes asks you before each Threadpacket tool call that sends, revokes, invites or uploads. This entry replaces the plugin's own, so keep the setting here.",
         },
-        { text: "Sign in and approve access:", command: "hermes mcp login threadpacket" },
+        { text: "Sign in and approve access:", command: "hermes mcp login threadpacket", copyLabel: "Copy the sign-in command" },
         { text: "Start a new chat or run `/reload-mcp`." },
       ],
       note: "On a headless gateway (such as Telegram), approve sign-in from the Hermes dashboard under MCP Servers.",
@@ -116,7 +124,8 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
         ? [
             {
               button: { label: "Add to Claude ↗", href: claudeInstallLink(url), hint: "Opens Threadpacket in Claude's connector directory." },
-              text: "Or add it by hand: [Customize > Connectors](https://claude.ai/customize/connectors) > **+ Add** > **Add custom connector**, with this server address:",
+              fold: "Add manually",
+              text: "In [Customize > Connectors](https://claude.ai/customize/connectors), select **+ Add** > **Add custom connector** and paste this server address:",
               address: url,
             },
             { text: `Select **Connect to Claude** or **Add**, whichever Claude shows. ${SignIn} and approve access.` },
@@ -138,14 +147,14 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
     {
       id: "codex",
       name: "Codex",
-      intro: "Using the Codex desktop app? Add Threadpacket once under **ChatGPT** and it syncs automatically. Below is for the Codex CLI.",
+      intro: "**Codex desktop app:** [Set up in ChatGPT →](#chatgpt) Threadpacket then syncs to the app. No terminal needed.",
       level: "tested",
       tag: "Tested",
       status:
-        "The Codex app: add Threadpacket once in ChatGPT (ChatGPT tab) and it appears in the Codex app on every computer. Tested with Threadpacket in the Codex app on macOS and Windows: sign-in, send, read and files. The commands below are for the Codex CLI and IDE extension.",
+        "Codex desktop app: add Threadpacket once in ChatGPT and it appears in the app on every computer. Tested this way on macOS and Windows: sign-in, send, read and files. The commands are for the Codex CLI and IDE extension, and follow the Codex docs.",
       steps: [
-        { text: "Add the server:", command: `codex mcp add threadpacket --url ${url}` },
-        { text: `${SignIn} and approve access:`, command: "codex mcp login threadpacket" },
+        { text: "**CLI or IDE:** add the server from a terminal:", command: `codex mcp add threadpacket --url ${url}`, copyLabel: "Copy the add server command" },
+        { text: `${SignIn} and approve access:`, command: "codex mcp login threadpacket", copyLabel: "Copy the sign-in command" },
         { text: "Start a new Codex session." },
       ],
       source: { label: "Codex MCP docs", url: "https://learn.chatgpt.com/docs/extend/mcp" },
@@ -157,12 +166,14 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
       tag: "Tested",
       status: "Add it once: the connection follows your ChatGPT account to chatgpt.com and the Codex app, on every computer. Tested with Threadpacket on Windows: sign-in, send and files, used from the Codex app.",
       steps: [
-        { text: "Open [ChatGPT Plugins](https://chatgpt.com/plugins), click **+**, and select **Add custom MCP server**." },
-        { text: "Name it **Threadpacket**, paste this server address, choose **OAuth**, and select **Create as a plugin**:", command: url },
+        { button: { label: "Open ChatGPT Plugins ↗", href: "https://chatgpt.com/plugins", hint: "On the web, select **+** > **Add custom MCP server**." }, text: "" },
+        { text: "Name it **Threadpacket**, choose **OAuth**, and paste this server address:", command: url },
+        { text: "Review the risk warning. If you agree, select **I understand and want to continue**, then **Create as a plugin**." },
         { text: `Open [personal plugins](https://chatgpt.com/plugins?view=personal), install Threadpacket, then ${signIn} and approve access.` },
       ],
-      note: "Custom MCP servers require a ChatGPT plan or workspace with developer mode enabled.",
-      source: { label: "OpenAI: connect an MCP server", url: "https://developers.openai.com/plugins/quickstart" },
+      ask: "In a new chat, type **@**, select **Threadpacket** and ask:",
+      note: "You add it on the web, not in the mobile app. If **Add custom MCP server** is missing, your ChatGPT plan or workspace doesn't allow it. In a Business, Enterprise or Edu workspace, ask an admin.",
+      source: { label: "OpenAI: connect a custom MCP server", url: "https://help.openai.com/en/articles/12584461-creating-custom-mcp-apps-in-chatgpt" },
     },
     {
       id: "grok",
@@ -171,7 +182,7 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
       tag: "From docs",
       status: "From Grok's custom MCP connector documentation. Not yet tested end to end with Threadpacket.",
       steps: [
-        { text: "Open [Grok Connectors](https://grok.com/connectors), select **New Connector**, and choose **Custom**." },
+        { button: { label: "Open Grok Connectors ↗", href: "https://grok.com/connectors", hint: "Select **New Connector** > **Custom**." }, text: "" },
         { text: "Name it **Threadpacket** and paste this server address:", command: url },
         { text: `${SignIn} and approve access.` },
       ],
@@ -182,11 +193,13 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
   return control ? HOSTED_ORDER.map((id) => list.find((h) => h.id === id)!) : list;
 }
 
+/** Bold, code, links to other sites (new tab), and links to another assistant's steps on this page, such as `[ChatGPT](#chatgpt)`. */
 function inline(text: string): string {
   return esc(text)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\(#([a-z-]+)\)/g, '<a href="#panel-$2">$1</a>');
 }
 
 function copyButton(value: string, label: string, cls = "btn"): string {
@@ -216,16 +229,22 @@ function showCommand(cmd: string, url: string): string {
   return esc(cmd).split(esc(url)).join(showAddress(url));
 }
 
+function stepItem(h: Host, s: Step, url: string): string {
+  const address = s.address ? addressRow(s.address) : "";
+  if (s.button) {
+    const manual = s.text ? `<p class="step-alt">${inline(s.text)}</p>${address}` : "";
+    return `<li class="button-step"><a class="btn step-button" href="${esc(s.button.href)}" target="_blank" rel="noopener">${esc(s.button.label)}</a><p class="step-hint">${inline(s.button.hint)}</p>${s.fold ? `<details class="step-fold"><summary>${esc(s.fold)}</summary>${manual}</details>` : manual}</li>`;
+  }
+  const command = s.command
+    ? `<div class="cmd"><code>${showCommand(s.command, url)}</code>${copyButton(s.command, s.command === url ? "Copy the server address" : (s.copyLabel ?? `Copy the ${h.name} command`))}</div>`
+    : "";
+  return `<li><p>${inline(s.text)}</p>${address || command}</li>`;
+}
+
 /** One assistant's panel: the steps that reach the first packet, ending with what to say; a warning shows under them, notes and sources fold below. */
 function hostPanel(h: Host, first: boolean, url: string, say: Say): string {
-  const steps = h.steps
-    .map((s) =>
-      s.button
-        ? `<li class="button-step"><a class="btn step-button" href="${esc(s.button.href)}" target="_blank" rel="noopener">${esc(s.button.label)}</a><p class="step-hint">${esc(s.button.hint)}</p><p class="step-alt">${inline(s.text)}</p>${s.address ? addressRow(s.address) : ""}</li>`
-        : `<li><p>${inline(s.text)}</p>${s.address ? addressRow(s.address) : s.command ? `<div class="cmd"><code>${showCommand(s.command, url)}</code>${copyButton(s.command, s.command === url ? "Copy the server address" : `Copy the ${h.name} command`)}</div>` : ""}</li>`,
-    )
-    .join("\n        ");
-  const firstPacket = `<li class="first-packet"><p>Ask ${esc(h.name)}:</p><div class="prompt-row"><p class="say-quote">“${esc(say.quote)}”</p>${copyButton(say.quote, `Copy: ${say.quote}`)}</div></li>`;
+  const steps = h.steps.map((s) => stepItem(h, s, url)).join("\n        ");
+  const firstPacket = `<li class="first-packet"><p>${h.ask ? inline(h.ask) : `Ask ${esc(h.name)}:`}</p><div class="prompt-row"><p class="say-quote">“${esc(say.quote)}”</p>${copyButton(say.quote, `Copy: ${say.quote}`)}</div></li>`;
   return `<section class="host" id="panel-${h.id}" role="tabpanel" aria-labelledby="tab-${h.id}" tabindex="0"${first ? "" : " data-later"}>
       <div class="host-head"><h3 class="host-name">${esc(h.name)}</h3><span class="badge" title="${esc(LEGEND[h.level])}">${dot(h.level)}${esc(h.tag)}</span></div>
       ${h.intro ? `<p class="host-intro">${inline(h.intro)}</p>` : ""}
@@ -291,12 +310,13 @@ const PAGE_CSS = `
   .addr-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; }
   .addr-row code { font:500 12px/1.4 var(--mono); background:var(--ground); border:1px solid var(--line-soft); border-radius:4px; padding:3px 7px; overflow-wrap:anywhere; }
   .addr-row .btn { min-height:26px; padding:3px 9px; font-size:11px; }
-  .warn-box { padding:9px 12px; margin-bottom:8px; background:var(--warn-bg, #fff7ef); border:1px solid var(--warn); border-radius:6px; color:var(--ink); font-size:12px; line-height:1.48; }
-  @media (prefers-color-scheme: dark) { .warn-box { --warn-bg:#2a2017; } }
+  .warn-box { padding:8px 12px; margin-bottom:8px; background:var(--ground); border:1px solid var(--line-soft); border-radius:6px; color:var(--muted); font-size:12px; line-height:1.48; }
   .steps .btn.step-button { justify-self:start; background:var(--accent); border-color:var(--accent); color:#fff; font-size:13.5px; padding:7px 16px; }
   .steps .btn.step-button:hover { filter:brightness(1.07); color:#fff; }
   .steps .step-hint { margin-top:6px; font-size:12.5px; color:var(--muted); }
   .steps .step-alt { margin-top:2px; font-size:12.5px; color:var(--muted); }
+  .steps .step-fold { margin-top:4px; }
+  .steps .step-fold summary { width:fit-content; cursor:pointer; color:var(--muted); font-size:12.5px; padding:4px 0; }
   .steps li.button-step::before { margin-top:5px; }
   .steps li.first-packet::before { background:var(--ink); border-color:var(--ink); color:var(--ground); }
   .steps .prompt-row { margin-top:6px; }
@@ -345,8 +365,8 @@ const PAGE_CSS = `
     .dot-stage { padding:12px; }
     .connect-split { display:flex; flex-direction:column; }
     .rail { border-right:0; border-bottom:1px solid var(--line); padding:8px; }
-    .tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
-    [role=tab] { justify-content:center; gap:6px; min-height:38px; padding:6px; font-size:12.5px; }
+    .tabs:not([hidden]) { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
+    [role=tab] { flex:0 0 auto; width:auto; grid-template-columns:18px auto; gap:6px; min-height:38px; padding:6px 10px; font-size:12.5px; white-space:nowrap; }
     [role=tab][aria-selected=true] { box-shadow:none; border-color:var(--accent); }
     .host { padding:16px; }
     .gate-cards { grid-template-columns:1fr; }
@@ -360,8 +380,8 @@ const PAGE_CSS = `
 const CONSOLE_SPLIT_CSS = `@media(max-width:960px) {
   .shell .connect-content .connect-split { display:flex; flex-direction:column; }
   .shell .connect-content .rail { border-right:0; border-bottom:1px solid var(--line); padding:8px; }
-  .shell .connect-content .tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  .shell .connect-content [role=tab] { justify-content:center; gap:6px; min-height:38px; padding:6px; font-size:12.5px; }
+  .shell .connect-content .tabs:not([hidden]) { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
+  .shell .connect-content [role=tab] { flex:0 0 auto; width:auto; grid-template-columns:18px auto; gap:6px; min-height:38px; padding:6px 10px; font-size:12.5px; white-space:nowrap; }
   .shell .connect-content [role=tab][aria-selected=true] { box-shadow:none; border-color:var(--accent); }
 }`;
 
@@ -383,7 +403,7 @@ const CONNECT_SCRIPT = `(function () {
     }
   }
   function hashIndex() {
-    return tabs.findIndex(function (t) { return "#" + t.id.slice(4) === location.hash; });
+    return tabs.findIndex(function (t, i) { return "#" + t.id.slice(4) === location.hash || "#" + panels[i].id === location.hash; });
   }
   function syncHash() {
     var i = hashIndex();
@@ -409,6 +429,15 @@ const CONNECT_SCRIPT = `(function () {
         select(k === "Home" ? 0 : k === "End" ? n - 1 : (i + next[k] + n) % n, true);
       }
     });
+  });
+
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('[role=tabpanel] a[href^="#panel-"]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var i = panels.findIndex(function (p) { return "#" + p.id === a.getAttribute("href"); });
+    if (i < 0) return;
+    e.preventDefault();
+    select(i, true);
   });
 
   document.addEventListener("click", function (e) {
@@ -541,10 +570,10 @@ export function connectPage(cfg: Config, nonce: string, opts: { needsSetup?: boo
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect Threadpacket MCP to Claude, Codex, ChatGPT, and Hermes</title>
+<title>Connect your AI assistant · Threadpacket</title>
 <meta name="description" content="Connect the Threadpacket remote MCP server to Claude, ChatGPT, Claude Code, Codex, Antigravity, Grok, Cursor, or Hermes in under a minute. No email required.">
 <link rel="canonical" href="${esc(cfg.publicUrl)}/connect">
-${discoveryHead(cfg, "/connect")}${socialMeta(cfg, "Connect Threadpacket MCP to Claude, Codex, ChatGPT, and Hermes", "Connect the Threadpacket remote MCP server to Claude, ChatGPT, Claude Code, Codex, Antigravity, Grok, Cursor, or Hermes in under a minute.", "/connect")}
+${discoveryHead(cfg, "/connect")}${socialMeta(cfg, "Connect your AI assistant · Threadpacket", "Connect the Threadpacket remote MCP server to Claude, ChatGPT, Claude Code, Codex, Antigravity, Grok, Cursor, or Hermes in under a minute.", "/connect")}
 <script nonce="${nonce}">document.documentElement.classList.add("js");</script>
 ${FAVICON_LINK}
 ${FONT_PRELOAD}

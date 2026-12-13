@@ -217,8 +217,9 @@ function connectSteps(cfg: Config): string {
         .map((s, i) => {
           const lead = s.button ? `[${s.button.label.replace(/\s*↗$/, "")}](${s.button.href}): ${s.button.hint} ` : "";
           const tail = s.address ? ` \`${s.address}\`` : s.command ? `\n\n   \`\`\`sh\n   ${s.command}\n   \`\`\`` : "";
-          return `${i + 1}. ${lead}${s.text}${tail}`;
+          return `${i + 1}. ${lead}${s.fold ? `${s.fold}: ` : ""}${s.text}${tail}`.trimEnd();
         })
+        .concat(h.ask ? [`${h.steps.length + 1}. ${h.ask} “Send myself a packet.”`] : [])
         .join("\n");
       return [`### ${h.name}`, "", h.status, h.intro ? `\n${h.intro}` : "", "", steps, "", h.warn ? `**Note:** ${h.warn}\n` : "", h.note ? `${h.note}\n` : "", `Source: [${h.source.label}](${h.source.url})`]
         .filter((x) => x !== "")

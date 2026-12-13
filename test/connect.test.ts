@@ -33,7 +33,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).toContain(`codex mcp add threadpacket --url ${ORIGIN}/mcp`);
     expect(html).toContain(`agy mcp add threadpacket ${ORIGIN}/mcp`);
     expect(html).toContain("paste it into <strong>Enter authorization code</strong> in Antigravity, and select <strong>Submit</strong>.");
-    expect(html).toContain('<a href="https://grok.com/connectors" target="_blank" rel="noopener">Grok Connectors</a>');
+    expect(html).toContain('href="https://grok.com/connectors" target="_blank" rel="noopener">Open Grok Connectors ↗</a><p class="step-hint">Select <strong>New Connector</strong> &gt; <strong>Custom</strong>.</p></li>');
     expect(html).toContain('<a href="https://docs.grok.com/grok/connectors" target="_blank" rel="noopener">Grok: connectors ↗</a>');
     for (const host of ["Claude Code", "Antigravity", "Hermes", "Claude", "Codex", "ChatGPT", "Grok"]) {
       expect(html).toContain(`<span class="tab-name">${host}</span>`);
@@ -63,7 +63,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
       expect(p.indexOf('<ol class="steps">'), name).toBeGreaterThan(-1);
       expect(p.indexOf("</ol>"), name).toBeLessThan(p.indexOf("<details"));
       const last = steps.slice(steps.lastIndexOf("<li"));
-      expect(last, name).toContain(`<li class="first-packet"><p>Ask ${name}:</p>`);
+      expect(last, name).toContain(`<li class="first-packet"><p>${name === "ChatGPT" ? "In a new chat, type <strong>@</strong>, select <strong>Threadpacket</strong> and ask:" : `Ask ${name}:`}</p>`);
       expect(last, name).toContain("“Send myself a packet.”");
       expect(last, name).toContain('data-copy="Send myself a packet."');
       expect(steps.match(/<li class="first-packet">/g), name).toHaveLength(1);
@@ -78,7 +78,8 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(claude.slice(claude.indexOf("</ol>"), claude.indexOf("<details"))).toContain('<p class="warn-box">To attach files');
     expect(folded("claude")).not.toContain("warn-box");
     expect(folded("claude")).toContain("On Team or Enterprise plans");
-    expect(folded("chatgpt")).toContain("developer mode enabled");
+    expect(folded("chatgpt")).toContain("If <strong>Add custom MCP server</strong> is missing, your ChatGPT plan or workspace doesn&#39;t allow it.");
+    expect(html).not.toMatch(/developer mode/i);
     expect(folded("hermes")).toContain("On a headless gateway");
     expect(folded("antigravity")).toContain("~/.gemini/config/mcp_config.json");
     expect(folded("antigravity")).toContain("agy plugin install ./plugin");
@@ -101,7 +102,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).toContain(
       `<li class="button-step"><a class="btn step-button" href="${link}" target="_blank" rel="noopener">Add to Claude ↗</a><p class="step-hint">Opens Claude with Threadpacket prefilled.</p><p class="step-alt">Or add it by hand: <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Customize &gt; Connectors</a> &gt; <strong>+ Add</strong> &gt; <strong>Add custom connector</strong>.</p></li>`,
     );
-    expect(html.match(/<li class="button-step"><a class="btn step-button"/g)).toHaveLength(1);
+    expect([...html.matchAll(/<li class="button-step"><a class="btn step-button"[^>]*>([^<]+)<\/a>/g)].map((m) => m[1])).toEqual(["Add to Claude ↗", "Open ChatGPT Plugins ↗", "Open Grok Connectors ↗"]);
     expect(html).not.toMatch(/one-click|one click/i);
 
     const md = await (await SELF.fetch(`${ORIGIN}/connect.md`)).text();
@@ -117,15 +118,55 @@ describe("connect and homepage (Courier Hybrid)", () => {
     const html = await page("/connect");
     const claude = html.split('<section class="host" id="panel-claude"')[1]!.split("</section>")[0]!;
     expect(claude).toContain(`<a class="btn step-button" href="${listing}" target="_blank" rel="noopener">Add to Claude ↗</a><p class="step-hint">Opens Threadpacket in Claude&#39;s connector directory.</p>`);
-    expect(claude).toContain(`data-copy="${site}/mcp" aria-label="Copy the server address"`);
+    const manual = claude.slice(claude.indexOf('<details class="step-fold"><summary>Add manually</summary>'), claude.indexOf("</details>"));
+    expect(manual).toContain("<strong>+ Add</strong> &gt; <strong>Add custom connector</strong> and paste this server address:");
+    expect(manual).toContain(`data-copy="${site}/mcp" aria-label="Copy the server address"`);
     expect(claude).toContain("Select <strong>Connect to Claude</strong> or <strong>Add</strong>, whichever Claude shows. Choose <strong>Create a team</strong>");
     expect(claude).not.toContain("modal=add-custom-connector");
 
-    expect(await page("/connect.md")).toContain(`1. [Add to Claude](${listing}): Opens Threadpacket in Claude's connector directory. Or add it by hand:`);
+    expect(await page("/connect.md")).toContain(`1. [Add to Claude](${listing}): Opens Threadpacket in Claude's connector directory. Add manually: In [Customize > Connectors]`);
     for (const path of ["/llms.txt", "/guides/claude-to-chatgpt.md"]) {
       const text = await page(path);
       expect(text, path).toContain(listing);
       expect(text, path).not.toContain("modal=add-custom-connector");
+    }
+  });
+
+  it("ChatGPT's steps open its Plugins page, cover the risk warning before creating the plugin, and pick Threadpacket with @ in a new chat", async () => {
+    const html = await (await SELF.fetch(`${ORIGIN}/connect`)).text();
+    const chatgpt = html.split('<section class="host" id="panel-chatgpt"')[1]!.split("</ol>")[0]!;
+    const inOrder = [
+      '<a class="btn step-button" href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Open ChatGPT Plugins ↗</a><p class="step-hint">On the web, select <strong>+</strong> &gt; <strong>Add custom MCP server</strong>.</p>',
+      `data-copy="${ORIGIN}/mcp" aria-label="Copy the server address"`,
+      "<strong>I understand and want to continue</strong>, then <strong>Create as a plugin</strong>.",
+      'href="https://chatgpt.com/plugins?view=personal"',
+      "type <strong>@</strong>",
+      "“Send myself a packet.”",
+    ].map((text) => chatgpt.indexOf(text));
+    expect(inOrder).not.toContain(-1);
+    expect(inOrder).toEqual([...inOrder].sort((a, b) => a - b));
+
+    const md = await (await SELF.fetch(`${ORIGIN}/connect.md`)).text();
+    expect(md).toContain("1. [Open ChatGPT Plugins](https://chatgpt.com/plugins): On the web, select **+** > **Add custom MCP server**.\n2. Name it **Threadpacket**");
+    expect(md).toContain("5. In a new chat, type **@**, select **Threadpacket** and ask: “Send myself a packet.”");
+  });
+
+  it("Codex links to ChatGPT's steps on the same page for the desktop app, and labels its commands for the CLI or IDE", async () => {
+    const html = await (await SELF.fetch(`${ORIGIN}/connect`)).text();
+    const codex = html.split('<section class="host" id="panel-codex"')[1]!.split("</section>")[0]!;
+    expect(codex).toContain('<p class="host-intro"><strong>Codex desktop app:</strong> <a href="#panel-chatgpt">Set up in ChatGPT →</a>');
+    expect(codex).toContain("<strong>CLI or IDE:</strong> add the server from a terminal:");
+    expect(codex).toContain("follow the Codex docs");
+    // The link's target is a panel on the page, so it also works without scripts.
+    for (const [, id] of html.matchAll(/<a href="#(panel-[a-z-]+)"/g)) expect(html).toContain(`<section class="host" id="${id}"`);
+    expect(await (await SELF.fetch(`${ORIGIN}/connect.md`)).text()).toContain("[Set up in ChatGPT →](#chatgpt)");
+  });
+
+  it("each Copy button in an assistant's steps has its own name", async () => {
+    const html = await (await SELF.fetch(`${ORIGIN}/connect`)).text();
+    for (const panel of html.split('<section class="host" ').slice(1).map((p) => p.slice(0, p.indexOf("</section>")))) {
+      const labels = [...panel.matchAll(/data-copy="[^"]+" aria-label="([^"]+)"/g)].map((m) => m[1]);
+      expect(new Set(labels).size, labels.join(", ")).toBe(labels.length);
     }
   });
 
@@ -156,7 +197,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(withAddress).toEqual(["claude", "chatgpt", "grok"]);
     expect(html.match(new RegExp(`data-copy="${ORIGIN}/mcp" aria-label="Copy the server address"`, "g"))).toHaveLength(3);
     expect(html).toContain("Check the name <strong>Threadpacket</strong> and this server address, then select <strong>Continue</strong> and <strong>Add</strong>:");
-    expect(html).toContain("Name it <strong>Threadpacket</strong>, paste this server address, choose <strong>OAuth</strong>, and select <strong>Create as a plugin</strong>:");
+    expect(html).toContain("Name it <strong>Threadpacket</strong>, choose <strong>OAuth</strong>, and paste this server address:");
     expect(html).not.toContain("server address above");
     // Claude step 2 uses a compact inline address + Copy chip (step 1 already prefills it); ChatGPT keeps the full box.
     const panels = html.split('<section class="host" ').slice(1).map((p) => p.slice(0, p.indexOf("</section>")));
