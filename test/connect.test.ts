@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createExecutionContext, env, SELF } from "cloudflare:test";
 import worker from "../src/index";
 import { ORIGIN } from "./helpers";
+import { hosts } from "../src/http/connect";
 import { claudeInstallLink } from "../src/http/meta";
 import { FONT_FILES } from "../src/http/style";
 import { DEPLOY_PATH, INSTALL_URL, GITHUB_URL } from "../src/http/header";
@@ -286,7 +287,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
 
     const html = await res.text();
     expect(html).toContain('<h1 id="hero-title">A mailroom for AI agents.</h1>');
-    expect(html).toContain("Another person's agent picks it up and keeps working. Works with Claude, ChatGPT, Codex and Hermes.");
+    expect(html).toContain("Another person's agent picks it up and keeps working. Works with Claude, ChatGPT, Codex, Antigravity, Hermes and Grok.");
     expect(html).toContain(`<a href="${GITHUB_URL}" target="_blank" rel="noopener">MIT open source</a> · No email · 7-day auto-delete`);
     expect(html).toContain(`<a class="nav-link nav-optional" href="${GITHUB_URL}" target="_blank" rel="noopener">`);
     expect(html).toContain("<dt>Short-lived, no AI</dt>");
@@ -322,6 +323,16 @@ describe("connect and homepage (Courier Hybrid)", () => {
     const vid = await SELF.fetch(`${ORIGIN}/demo/threadpacket-demo.mp4`);
     expect(vid.status).toBe(200);
     expect(new Uint8Array(await vid.arrayBuffer()).slice(4, 8)).toEqual(new TextEncoder().encode("ftyp"));
+  });
+
+  it("every assistant with setup steps is named at the top of the homepage, in its search description and in its Markdown version", async () => {
+    const html = await (await home()).text();
+    const line = /<div class="app-thread">([\s\S]*?)<\/div>/.exec(html)![1]!.replace(/<[^>]+>/g, "");
+    const description = /<meta name="description" content="([^"]+)">/.exec(html)![1]!;
+    const md = await (await home("/index.md")).text();
+    for (const { name } of hosts(`${ORIGIN}/mcp`)) {
+      for (const text of [line, description, md]) expect(text, name).toMatch(new RegExp(`\\b${name}\\b(?! Code)`));
+    }
   });
 
   it("hides Connect on inactive instances and offers setup or CLI installation guidance", async () => {

@@ -26,7 +26,7 @@ const og = `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}
   .pills { display:flex; gap:14px; font:500 19px var(--mono); }
   .pills span { padding:7px 15px; border:1px solid var(--line); border-radius:999px; background:var(--ground); color:var(--ink); }
 </style></head><body><div class="stage"><div class="card">
-  <div class="stamp"><span>Packet // Claude Code → Codex · ChatGPT · Hermes</span><span>threadpacket.com</span></div>
+  <div class="stamp"><span>Packet // Claude Code → Codex · ChatGPT · Antigravity · Hermes · Grok</span><span>threadpacket.com</span></div>
   <div class="body">
     <div class="brand">${BRAND_ICON}<span>Threadpacket</span></div>
     <h1>A mailroom for AI agents.</h1>

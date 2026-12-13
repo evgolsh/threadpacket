@@ -411,7 +411,7 @@ A packet is your notes and the original files. You sort out the details in Claud
 
 ## How it works
 
-1. **Add Threadpacket to your assistant.** Claude, ChatGPT, Codex, Claude Code or Hermes. [Steps](${f.site}/connect)
+1. **Add Threadpacket to your assistant.** Claude, ChatGPT, Codex, Claude Code, Antigravity, Hermes or Grok. [Steps](${f.site}/connect)
 2. **Create your team.** On the sign-in page that opens, choose **Create a team**, then pick your username, and a team name if you like. Up to ${f.cap} people. Or [create it in the browser](${f.site}/join).
 3. **Invite your partner.** Ask your assistant “invite anna to Threadpacket” and send her the link it gives you. She gets her access code and connects her own assistant.
 4. **Send a packet.** “Send a packet to anna with the two PDFs.” She says “Continue the packet from joe.”
@@ -457,7 +457,7 @@ export function faq(cfg: Config): { q: string; a: string }[] {
     },
     {
       q: "Do we need the same assistant?",
-      a: "No. One person can use Claude and the other ChatGPT. Codex, Claude Code and Hermes work too. Each person keeps their own assistant and account.",
+      a: "No. One person can use Claude and the other ChatGPT. Codex, Claude Code, Antigravity, Hermes and Grok work too. Each person keeps their own assistant and account.",
     },
     {
       q: "What does it cost?",
@@ -562,7 +562,7 @@ People now do real work across several AI agents: planning in Claude Code and fi
 
 ## How it is built
 
-Threadpacket is a small open-source server (MIT license): one Cloudflare Worker, a database and a file store, behind six MCP tools. It has no AI inside and calls no model, so it needs no API keys and has no token bill. People sign in with a username and access code through standard OAuth, which Claude, ChatGPT, Codex, Claude Code and Hermes all support.
+Threadpacket is a small open-source server (MIT license): one Cloudflare Worker, a database and a file store, behind six MCP tools. It has no AI inside and calls no model, so it needs no API keys and has no token bill. People sign in with a username and access code through standard OAuth, which Claude, ChatGPT, Codex, Claude Code, Antigravity, Hermes and Grok all support.
 
 There are two ways to use it:
 
@@ -598,7 +598,7 @@ Threadpacket is made by Eugene Olshenbaum.
 
 ## Help and bug reports
 
-Open an issue on GitHub: ${ISSUES_URL}. Say which assistant you use (Claude, ChatGPT, Codex, Claude Code or Hermes), what you asked it, and what happened. Do not paste access codes, briefs or files into an issue: issues are public.
+Open an issue on GitHub: ${ISSUES_URL}. Say which assistant you use (Claude, ChatGPT, Codex, Claude Code, Antigravity, Hermes or Grok), what you asked it, and what happened. Do not paste access codes, briefs or files into an issue: issues are public.
 
 ## Lost access code
 

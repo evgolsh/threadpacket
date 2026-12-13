@@ -128,7 +128,7 @@ export function useCasesPage(cfg: Config, opts: { active?: boolean; signedIn?: b
 
   const title = "Threadpacket: Share Context and Files Between AI Agents (MCP)";
   const description =
-    "Send a brief and original files between Claude Code, Codex, Cursor, Claude, ChatGPT, and Hermes. Free, open-source MCP server. No email, 7-day auto-delete.";
+    "Send a brief and original files between Claude, ChatGPT, Claude Code, Codex, Cursor, Antigravity, Hermes, and Grok. Free, open-source MCP server. No email, 7-day auto-delete.";
 
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -144,9 +144,9 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
 <main id="main" class="site-width">
   <span id="install" aria-hidden="true"></span>
   <section class="hero" aria-labelledby="hero-title">
-    <div class="app-thread">Claude <i>→</i> ChatGPT <i>·</i> Codex <i>·</i> Claude Code <i>·</i> Hermes</div>
+    <div class="app-thread">Claude <i>→</i> ChatGPT <i>·</i> Codex <i>·</i> Claude Code <i>·</i> Antigravity <i>·</i> Hermes <i>·</i> Grok</div>
     <h1 id="hero-title">A mailroom for AI agents.</h1>
-    <p class="hero-lead">Your agent packs a brief and the original files. Another person's agent picks it up and keeps working. Works with Claude, ChatGPT, Codex and Hermes.</p>
+    <p class="hero-lead">Your agent packs a brief and the original files. Another person's agent picks it up and keeps working. Works with Claude, ChatGPT, Codex, Antigravity, Hermes and Grok.</p>
     <div class="hero-actions">${heroActions}</div>
     ${setupNote}
   </section>
@@ -239,7 +239,7 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
         <article class="install-box">
           <span class="opt-k">02 · Coding agent</span>
           <h3>Ask a coding assistant</h3>
-          <p>Paste into Claude Code, Codex, Gemini CLI, or Hermes:</p>
+          <p>Paste into Claude Code, Codex, Antigravity, Gemini CLI, or Hermes:</p>
           <blockquote>Deploy https://github.com/evgolsh/threadpacket to my Cloudflare account following llms-install.md. My username is tim; add tom.</blockquote>
         </article>
         <article class="install-box">
