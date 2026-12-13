@@ -1,6 +1,6 @@
 import type { Config } from "../env";
 import { GITHUB_URL } from "./header";
-import { claudeInstallLink } from "./meta";
+import { claudeInstallLink, inClaudeDirectory } from "./meta";
 
 export interface Guide {
   slug: string;
@@ -78,7 +78,7 @@ Threadpacket connects both assistants to one ephemeral mailroom (\`${cfg.mcpReso
 
 ## Connect Claude and ChatGPT
 
-1. **Add Threadpacket to Claude:** open [Add to Claude](${claudeInstallLink(cfg.mcpResource)}) to open Claude's custom connector form with the name and server address prefilled, select **Continue** and **Add**, then **Connect**. Choose **Create a team** if you are new and save your access code once.
+1. **Add Threadpacket to Claude:** ${inClaudeDirectory(cfg.mcpResource) ? `open [Threadpacket in Claude's connector directory](${claudeInstallLink(cfg.mcpResource)}) and select **Connect to Claude** or **Add**, whichever Claude shows.` : `open [Add to Claude](${claudeInstallLink(cfg.mcpResource)}) to open Claude's custom connector form with the name and server address prefilled, select **Continue** and **Add**, then **Connect**.`} Choose **Create a team** if you are new and save your access code once.
 2. **Enable file uploads from Claude:** add \`${new URL(cfg.publicUrl).host}\` to allowed domains under Claude's Settings > Capabilities, or upload files in [Packets](/packets) from your browser or phone and ask Claude to attach them by name.
 3. **Add Threadpacket to ChatGPT:** open ChatGPT Plugins, add \`${cfg.mcpResource}\` as a custom MCP server with OAuth, install it from personal plugins, and sign in with your username and access code. Full steps for both apps are on [Assistant setup](/connect).
 

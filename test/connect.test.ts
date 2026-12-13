@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createExecutionContext, env, SELF } from "cloudflare:test";
 import worker from "../src/index";
 import { ORIGIN } from "./helpers";
+import { claudeInstallLink } from "../src/http/meta";
 import { FONT_FILES } from "../src/http/style";
 import { DEPLOY_PATH, INSTALL_URL, GITHUB_URL } from "../src/http/header";
 import { CONSOLE_CSS } from "../src/console/html";
@@ -106,6 +107,32 @@ describe("connect and homepage (Courier Hybrid)", () => {
     const md = await (await SELF.fetch(`${ORIGIN}/connect.md`)).text();
     expect(md).toContain(`1. [Add to Claude](${link.replace(/&amp;/g, "&")}): Opens Claude with Threadpacket prefilled. Or add it by hand:`);
     expect(md).not.toContain("Shortcut:");
+  });
+
+  it("threadpacket.com sends Claude users to its page in Claude's connector directory, with its address for adding it by hand", async () => {
+    const site = "https://threadpacket.com";
+    const listing = "https://claude.ai/directory/connectors/threadpacket";
+    const page = async (path: string) => (await worker.fetch(new Request(`${site}${path}`), { ...control, PUBLIC_URL: site }, createExecutionContext())).text();
+
+    const html = await page("/connect");
+    const claude = html.split('<section class="host" id="panel-claude"')[1]!.split("</section>")[0]!;
+    expect(claude).toContain(`<a class="btn step-button" href="${listing}" target="_blank" rel="noopener">Add to Claude ↗</a><p class="step-hint">Opens Threadpacket in Claude&#39;s connector directory.</p>`);
+    expect(claude).toContain(`data-copy="${site}/mcp" aria-label="Copy the server address"`);
+    expect(claude).toContain("Select <strong>Connect to Claude</strong> or <strong>Add</strong>, whichever Claude shows. Choose <strong>Create a team</strong>");
+    expect(claude).not.toContain("modal=add-custom-connector");
+
+    expect(await page("/connect.md")).toContain(`1. [Add to Claude](${listing}): Opens Threadpacket in Claude's connector directory. Or add it by hand:`);
+    for (const path of ["/llms.txt", "/guides/claude-to-chatgpt.md"]) {
+      const text = await page(path);
+      expect(text, path).toContain(listing);
+      expect(text, path).not.toContain("modal=add-custom-connector");
+    }
+  });
+
+  it("a server at any other address is added to Claude by that address", () => {
+    for (const url of [`${ORIGIN}/mcp`, "https://threadpacket.example.workers.dev/mcp", "https://threadpacket.com.example/mcp"]) {
+      expect(claudeInstallLink(url)).toBe(`https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Threadpacket&connectorUrl=${encodeURIComponent(url)}`);
+    }
   });
 
   it("on the hosted service, signing in leads with Create a team, and the setup note links to creating one now", async () => {

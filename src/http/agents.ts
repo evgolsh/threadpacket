@@ -9,7 +9,7 @@ import { VERSION } from "../version";
 import { GITHUB_URL, PAGE_HEADER_CSS, pageFooter, pageHeader } from "./header";
 import { hosts, type Host } from "./connect";
 import { BASE_CSS, FAVICON_LINK, FONT_PRELOAD } from "./style";
-import { claudeInstallLink, discoveryHead, markdownTwin, OG_IMAGE_PATH, socialMeta } from "./meta";
+import { claudeInstallLink, discoveryHead, inClaudeDirectory, markdownTwin, OG_IMAGE_PATH, socialMeta } from "./meta";
 import { GUIDE_PATHS, GUIDES, guideBySlug, guideJsonLd, guidesIndexMd } from "./guides";
 
 export { claudeInstallLink };
@@ -112,8 +112,11 @@ Typical jobs: a code change passed from Claude Code to Codex with the plan and t
 Threadpacket is not the right tool for live chat between people, permanent file storage or backup (packets are deleted after a set time), folder sync, or sending to someone who does not use an AI assistant (email works better there).`;
 }
 
+const claudeLinkOpens = (mcpUrl: string): string =>
+  inClaudeDirectory(mcpUrl) ? "it is Threadpacket's page in Claude's connector directory" : "it opens Claude's custom connector form with the name and address filled in";
+
 function hostedSetup(f: Facts): string {
-  return `1. **Connect Threadpacket in your assistant.** Add the MCP server \`${f.mcp}\`. In Claude, open \`${claudeInstallLink(f.mcp)}\`: it opens Claude's custom connector form with the name and address filled in. Steps for ChatGPT, Codex, Claude Code, Antigravity, Grok and Hermes: ${f.site}/connect.
+  return `1. **Connect Threadpacket in your assistant.** Add the MCP server \`${f.mcp}\`. In Claude, open \`${claudeInstallLink(f.mcp)}\`: ${claudeLinkOpens(f.mcp)}. Steps for ChatGPT, Codex, Claude Code, Antigravity, Grok and Hermes: ${f.site}/connect.
 2. **Create a team when you sign in.** On Threadpacket's sign-in page choose **Create a team**: your username (for example \`joe\`) and, if you like, a team name (for example \`smiths\`; without one the team is named after you). Save the access code it shows once. Your username and access code sign you in from any computer and any assistant. Or create one in a browser at ${f.site}/join.
 3. **Invite the other person.** Ask your assistant “invite anna to Threadpacket”. It calls \`threadpacket_invite\` and gives you a link to send her. The link shows her username and access code once, with buttons that add Threadpacket to Claude or ChatGPT.
 4. **Send a packet.** “Send a packet to anna with the two PDFs.” She says “continue the packet from joe” in her assistant.
@@ -123,7 +126,7 @@ An assistant cannot add a connector to its own app: the person does that once an
 
 function privateSetup(f: Facts): string {
   return `1. **Get a username and access code** from this server's admin. The admin adds members in the console (${f.site}/console) or by asking their assistant to call \`threadpacket_invite\`, which returns an invitation link.
-2. **Connect Threadpacket in your assistant.** Add the MCP server \`${f.mcp}\`. In Claude, open \`${claudeInstallLink(f.mcp)}\`: it opens Claude's custom connector form with the name and address filled in. Steps for each assistant: ${f.site}/connect.
+2. **Connect Threadpacket in your assistant.** Add the MCP server \`${f.mcp}\`. In Claude, open \`${claudeInstallLink(f.mcp)}\`: ${claudeLinkOpens(f.mcp)}. Steps for each assistant: ${f.site}/connect.
 3. **Sign in** with your username and access code, and approve access.
 4. **Send a packet.** “Send a packet to tom with the two PDFs.” Tom says “continue the packet from tim” in his assistant.`;
 }

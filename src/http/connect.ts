@@ -3,7 +3,7 @@ import { CONTROL_CENTER_URL, type Config } from "../env";
 import { BASE_CSS, FAVICON_LINK, FONT_PRELOAD, REG_TICKS } from "./style";
 import { INSTALL_URL, GITHUB_URL, PAGE_HEADER_CSS, pageFooter, pageHeader } from "./header";
 import { ANTIGRAVITY_ICON, CLAUDE_ICON, GITHUB_ICON, GROK_ICON, HERMES_MASK, OPENAI_ICON } from "./assistant-icons";
-import { claudeInstallLink, discoveryHead, socialMeta } from "./meta";
+import { claudeInstallLink, discoveryHead, inClaudeDirectory, socialMeta } from "./meta";
 
 /**
  * The Connect page: how to add Threadpacket to each assistant, framed in the Courier Hybrid stage.
@@ -17,7 +17,7 @@ export interface Step {
   command?: string;
   /** Compact inline address with a Copy chip (for steps where it's prefilled and shown to verify or copy by hand). */
   address?: string;
-  /** A link shown as the step's main button, with a line on what it opens; `text` then gives the manual route. */
+  /** A link shown as the step's main button, with a line on what it opens; `text` then gives the manual route, with `address` if it needs one. */
   button?: { label: string; href: string; hint: string };
 }
 
@@ -48,6 +48,7 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
   const signIn = newcomer ? "choose **Create a team** if you're new, or sign in with your username and access code," : "sign in with your username and access code";
   const SignIn = signIn[0]!.toUpperCase() + signIn.slice(1);
   const { host, origin } = new URL(url);
+  const listed = inClaudeDirectory(url);
   const list: Host[] = [
     {
       id: "claude-code",
@@ -111,17 +112,28 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
       tag: "Tested",
       status:
         "Claude on the web, in the desktop app and in Cowork. Add it once: the connector follows your Claude account to every computer. Tested with Threadpacket in the Claude desktop app on Windows: sign-in, send, and files once the server is an allowed domain (below).",
-      steps: [
-        {
-          button: { label: "Add to Claude ↗", href: claudeInstallLink(url), hint: "Opens Claude with Threadpacket prefilled." },
-          text: "Or add it by hand: [Customize > Connectors](https://claude.ai/customize/connectors) > **+ Add** > **Add custom connector**.",
-        },
-        { text: "Check the name **Threadpacket** and this server address, then select **Continue** and **Add**:", address: url },
-        { text: `Select **Connect**, ${signIn} and approve access.` },
-      ],
+      steps: listed
+        ? [
+            {
+              button: { label: "Add to Claude ↗", href: claudeInstallLink(url), hint: "Opens Threadpacket in Claude's connector directory." },
+              text: "Or add it by hand: [Customize > Connectors](https://claude.ai/customize/connectors) > **+ Add** > **Add custom connector**, with this server address:",
+              address: url,
+            },
+            { text: `Select **Connect to Claude** or **Add**, whichever Claude shows. ${SignIn} and approve access.` },
+          ]
+        : [
+            {
+              button: { label: "Add to Claude ↗", href: claudeInstallLink(url), hint: "Opens Claude with Threadpacket prefilled." },
+              text: "Or add it by hand: [Customize > Connectors](https://claude.ai/customize/connectors) > **+ Add** > **Add custom connector**.",
+            },
+            { text: "Check the name **Threadpacket** and this server address, then select **Continue** and **Add**:", address: url },
+            { text: `Select **Connect**, ${signIn} and approve access.` },
+          ],
       warn: `To attach files, add \`${host}\` to the allowed domains in Claude's Settings > Capabilities. Or upload the file in [Packets](${origin}/packets) and ask Claude to attach it by name.`,
       note: "On Team or Enterprise plans, an owner adds the connector first in Organization settings > Connectors.",
-      source: { label: "Claude help: custom connectors", url: "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" },
+      source: listed
+        ? { label: "Claude docs: connectors", url: "https://claude.com/docs/connectors/getting-started" }
+        : { label: "Claude help: custom connectors", url: "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" },
     },
     {
       id: "codex",
@@ -198,6 +210,8 @@ function showAddress(url: string): string {
   return `${esc(parts[1]!)}<wbr>${esc(parts[2]!).replace(/\./g, ".<wbr>")}<wbr>${esc(parts[3]!)}`;
 }
 
+const addressRow = (url: string): string => `<div class="addr-row"><code>${showAddress(url)}</code>${copyButton(url, "Copy the server address")}</div>`;
+
 function showCommand(cmd: string, url: string): string {
   return esc(cmd).split(esc(url)).join(showAddress(url));
 }
@@ -207,8 +221,8 @@ function hostPanel(h: Host, first: boolean, url: string, say: Say): string {
   const steps = h.steps
     .map((s) =>
       s.button
-        ? `<li class="button-step"><a class="btn step-button" href="${esc(s.button.href)}" target="_blank" rel="noopener">${esc(s.button.label)}</a><p class="step-hint">${esc(s.button.hint)}</p><p class="step-alt">${inline(s.text)}</p></li>`
-        : `<li><p>${inline(s.text)}</p>${s.address ? `<div class="addr-row"><code>${showAddress(s.address)}</code>${copyButton(s.address, "Copy the server address")}</div>` : s.command ? `<div class="cmd"><code>${showCommand(s.command, url)}</code>${copyButton(s.command, s.command === url ? "Copy the server address" : `Copy the ${h.name} command`)}</div>` : ""}</li>`,
+        ? `<li class="button-step"><a class="btn step-button" href="${esc(s.button.href)}" target="_blank" rel="noopener">${esc(s.button.label)}</a><p class="step-hint">${esc(s.button.hint)}</p><p class="step-alt">${inline(s.text)}</p>${s.address ? addressRow(s.address) : ""}</li>`
+        : `<li><p>${inline(s.text)}</p>${s.address ? addressRow(s.address) : s.command ? `<div class="cmd"><code>${showCommand(s.command, url)}</code>${copyButton(s.command, s.command === url ? "Copy the server address" : `Copy the ${h.name} command`)}</div>` : ""}</li>`,
     )
     .join("\n        ");
   const firstPacket = `<li class="first-packet"><p>Ask ${esc(h.name)}:</p><div class="prompt-row"><p class="say-quote">“${esc(say.quote)}”</p>${copyButton(say.quote, `Copy: ${say.quote}`)}</div></li>`;

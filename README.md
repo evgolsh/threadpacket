@@ -20,7 +20,7 @@ Connect any supported MCP client to `https://threadpacket.com/mcp`:
 | Client | Setup |
 |---|---|
 | **Hermes Agent** | `hermes plugins install threadpacket`, add the OAuth entry with `trust: untrusted` in `config.yaml`, then run `hermes mcp login threadpacket` |
-| **Claude** | [Add custom connector](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Threadpacket&connectorUrl=https%3A%2F%2Fthreadpacket.com%2Fmcp) |
+| **Claude** | Open [Threadpacket in Claude's connector directory](https://claude.ai/directory/connectors/threadpacket), select **Connect to Claude** or **Add**, and sign in |
 | **Claude Code / Codex** | Install the [plugin](plugin/README.md#install) (adds the brief-writing skill) or connect `https://threadpacket.com/mcp` |
 | **Google Antigravity** | Run `agy mcp add threadpacket https://threadpacket.com/mcp` (or `agy plugin install ./plugin` from a clone for the skill), select **Authenticate** next to **threadpacket** under **Customizations > Installed**, sign in, and paste the authorization code into **Enter authorization code** > **Submit** |
 | **Cursor** | Add `https://threadpacket.com/mcp` as a remote MCP server and sign in with OAuth |

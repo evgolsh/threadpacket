@@ -10,8 +10,15 @@ export const OG_IMAGE_PATH = "/img/og.png?v=2";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The link that opens Claude's "Add custom connector" dialog with the name and address filled in. */
+/** The server in Claude's connector directory, and its page there. Any other server is added to Claude by its address. */
+const LISTED_MCP_URL = "https://threadpacket.com/mcp";
+const CLAUDE_LISTING_URL = "https://claude.ai/directory/connectors/threadpacket";
+
+export const inClaudeDirectory = (mcpUrl: string): boolean => mcpUrl === LISTED_MCP_URL;
+
+/** The link that adds a server to Claude: its directory page when it has one, or the "Add custom connector" dialog with the name and address filled in. */
 export function claudeInstallLink(mcpUrl: string): string {
+  if (inClaudeDirectory(mcpUrl)) return CLAUDE_LISTING_URL;
   return `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Threadpacket&connectorUrl=${encodeURIComponent(mcpUrl)}`;
 }
 
