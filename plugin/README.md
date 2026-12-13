@@ -24,7 +24,7 @@ A Threadpacket team. Create one at [threadpacket.com/join](https://threadpacket.
 ## What it sends, and where
 
 - The brief and the title go to threadpacket.com, with the files you chose. Nothing is sent until you ask to send a packet, or say yes when the assistant offers one.
-- To attach a file from your computer, the assistant calls `threadpacket_upload_url`, checks that the upload address it gets back is on threadpacket.com, and uploads that one file with the fixed command written in that tool's description. The result has only the address and the file's type, never a command to run.
+- To attach a file from your computer, the assistant calls `threadpacket_upload_url`, checks that the upload address it gets back is on threadpacket.com, and sends that one file there with a single HTTP PUT request. The server returns an address and a file type, which the assistant reads as data and never runs as a command.
 - In Claude apps, attaching a file from the chat needs `threadpacket.com` in Settings > Capabilities > allowed domains. Without it the upload fails with a 403 error.
 - Packets are kept 7 days by default and 30 days at most, then deleted. Files of any type, up to 25 MiB each and 10 per packet.
 - Threadpacket stores what you send as you sent it and runs no AI on it. In Threadpacket, only you and the people you sent it to can open it. It is not end-to-end encrypted; the Privacy page says who can technically read it.
