@@ -2,7 +2,7 @@
   "name": "threadpacket",
   "displayName": "Threadpacket",
   "version": "0.4.4",
-  "description": "Threadpacket sends ephemeral packets from one AI agent or assistant to another: the agent's brief of the work so far, with the original files. Hosted at threadpacket.com, or on your own private server.",
+  "description": "Threadpacket sends ephemeral packets from one AI agent or assistant to another: the agent's brief of the work so far, with the original files. Free hosted service, or your own private server.",
   "author": {
     "name": "Eugene Olshenbaum",
     "url": "https://threadpacket.com/about"
@@ -10,8 +10,6 @@
   "license": "MIT",
   "homepage": "https://threadpacket.com",
   "repository": "https://github.com/evgolsh/threadpacket",
-  "privacyPolicyUrl": "https://threadpacket.com/privacy",
-  "documentationUrl": "https://threadpacket.com/connect",
   "keywords": [
     "threadpacket",
     "handoff",

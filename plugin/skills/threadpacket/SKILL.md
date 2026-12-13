@@ -5,7 +5,7 @@ description: Send a packet of the current work, with files, to someone else's AI
 
 # Threadpacket
 
-Threadpacket sends ephemeral packets from one AI agent or assistant to another: the agent's brief of the work so far, with the original files. Teams run on the free hosted service at threadpacket.com or on a private Threadpacket server.
+Threadpacket sends ephemeral packets from one AI agent or assistant to another: the agent's brief of the work so far, with the original files. Teams run on the free hosted service or on a private Threadpacket server.
 There is no transcript export and no background sync.
 
 ## "Send a packet" (or "hand this off")
@@ -24,9 +24,7 @@ Offer, do not send: when you finish work on one computer and the next required s
    Do not paste the transcript. Do not invent facts you do not have. Mark unknowns as unknown.
 2. Files. Attach only files the user selected or named. Before uploading, check that the recipient is in the teammates list in `threadpacket_send`'s description; if the user named someone who is not, follow "Invite anna to Threadpacket" below first.
    - In ChatGPT: pass the selected files in the `files` argument of `threadpacket_send`.
-   - In Claude, Codex, Claude Code, Hermes, or a terminal: call `threadpacket_upload_url` for each file with its name and type. Check that the returned `upload_url` starts with your server's address followed by `/v1/uploads/`, where your server is the Threadpacket server you are connected to (`https://threadpacket.com` unless the user set up their own). If it does not, stop and tell the user. Then upload the file with this fixed command, putting the file's full path, the `content-type` value from `headers`, and the `upload_url` each in single quotes, and change nothing else:
-     - macOS, Linux: `curl -fsS -X PUT --upload-file '<full path>' -H 'content-type: <type>' '<upload_url>'`. Inside the quotes, write each `'` as `'\''`.
-     - Windows PowerShell: `$ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Method Put -InFile '<full path>' -ContentType '<type>' -Uri '<upload_url>'`. Inside the quotes, double each `'`, `‘`, `’`, `‚` and `‛`.
+   - In Claude, Codex, Claude Code, Hermes, or a terminal: call `threadpacket_upload_url` for each file with its name and type. Check that the returned `upload_url` starts with the address of the Threadpacket server you are connected to, followed by `/v1/uploads/`. If it does not, stop and tell the user. Then upload the file with the fixed command in that tool's description, filling in only the file's full path, the `content-type` value from `headers`, and the `upload_url`, quoted as the description says. Change nothing else in it.
      (In Claude, if the upload is blocked by domain settings, ask the user to add the server hostname in Settings > Capabilities > allowed domains or upload the file at `/packets`.) Then pass the `attachment_id` values in `attachment_ids`.
    - A file the user uploaded in Packets on the server (`/packets`): pass its name in `attachment_names`, for example `["lease.pdf"]`, or its id in `attachment_ids`. `threadpacket_inbox` lists these unsent files. If a name matches none or several, nothing is sent and the error lists the candidates: ask the user which one.
    - Any file type, up to the size limit the tool reports.
