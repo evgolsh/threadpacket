@@ -30,8 +30,10 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).toContain(`hermes mcp add threadpacket --url ${ORIGIN}/mcp --auth oauth`);
     expect(html).toContain("<code>trust: untrusted</code>");
     expect(html).toContain(`codex mcp add threadpacket --url ${ORIGIN}/mcp`);
-    expect(html).toContain("~/.gemini/config/mcp_config.json");
+    expect(html).toContain(`agy mcp add threadpacket ${ORIGIN}/mcp`);
+    expect(html).toContain("paste it into <strong>Enter authorization code</strong> in Antigravity, and select <strong>Submit</strong>.");
     expect(html).toContain('<a href="https://grok.com/connectors" target="_blank" rel="noopener">Grok Connectors</a>');
+    expect(html).toContain('<a href="https://docs.grok.com/grok/connectors" target="_blank" rel="noopener">Grok: connectors ↗</a>');
     for (const host of ["Claude Code", "Antigravity", "Hermes", "Claude", "Codex", "ChatGPT", "Grok"]) {
       expect(html).toContain(`<span class="tab-name">${host}</span>`);
     }
@@ -77,8 +79,11 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(folded("claude")).toContain("On Team or Enterprise plans");
     expect(folded("chatgpt")).toContain("developer mode enabled");
     expect(folded("hermes")).toContain("On a headless gateway");
+    expect(folded("antigravity")).toContain("~/.gemini/config/mcp_config.json");
     expect(folded("antigravity")).toContain("agy plugin install ./plugin");
+    expect(folded("antigravity")).toContain("in the Google Antigravity app through the bundled plugin");
     expect(folded("grok")).toContain("Using Grok in Cursor?");
+    expect(panel("grok").match(/Cursor/g)).toHaveLength(1);
     expect(folded("codex")).toContain("<summary>Connection details &amp; source</summary>");
     // Settings a step depends on stay in the visible steps.
     expect(panel("hermes").slice(0, panel("hermes").indexOf("</ol>"))).toContain("<code>trust: untrusted</code>");

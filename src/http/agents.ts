@@ -213,8 +213,7 @@ function connectSteps(cfg: Config): string {
       const steps = h.steps
         .map((s, i) => {
           const lead = s.button ? `[${s.button.label.replace(/\s*↗$/, "")}](${s.button.href}): ${s.button.hint} ` : "";
-          const fence = s.command?.startsWith("{") ? "json" : "sh";
-          const tail = s.address ? ` \`${s.address}\`` : s.command ? `\n\n   \`\`\`${fence}\n   ${s.command}\n   \`\`\`` : "";
+          const tail = s.address ? ` \`${s.address}\`` : s.command ? `\n\n   \`\`\`sh\n   ${s.command}\n   \`\`\`` : "";
           return `${i + 1}. ${lead}${s.text}${tail}`;
         })
         .join("\n");
@@ -837,7 +836,7 @@ function markdownFor(cfg: Config, mdPath: string): string | null {
 }
 
 /** AI fetchers and crawlers that get Markdown for a page even when they ask for HTML. */
-const AGENT_UA = /\b(ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|GPTBot|ChatGPT-User|OAI-SearchBot|PerplexityBot|Perplexity-User|GrokBot|Grok-User|xAI-Bot|xAI-Grok)\b/i;
+const AGENT_UA = /\b(ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|GPTBot|ChatGPT-User|OAI-SearchBot|PerplexityBot|Perplexity-User|GrokBot|Grok-User|Grok-DeepSearch|xAI-Bot|xAI-SearchBot|xAI-Grok)\b/i;
 
 /** Whether the request prefers Markdown: Accept ranks text/markdown first, ?mode=agent, or an AI fetcher. */
 export function wantsMarkdown(req: Request): boolean {

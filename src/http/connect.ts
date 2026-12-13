@@ -67,19 +67,20 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
       name: "Antigravity",
       level: "tested",
       tag: "Tested",
-      status: "Tested with Threadpacket on macOS (Google Antigravity IDE and CLI): sign-in, send, read and inbox.",
+      status:
+        "Tested with Threadpacket on macOS in the Google Antigravity app through the bundled plugin (plugin/mcp_config.json): sign-in, send, read and inbox. agy mcp add writes the server entry to ~/.gemini/config/mcp_config.json.",
       steps: [
+        { text: "Add the MCP server:", command: `agy mcp add threadpacket ${url}` },
         {
-          text: "Add `threadpacket` to `~/.gemini/config/mcp_config.json` (or under `mcpServers` if the file already exists):",
-          command: `{"mcpServers": {"threadpacket": {"url": "${url}"}}}`,
+          text: "In Antigravity, open **Customizations > Installed** (app), **... > MCP Servers** (IDE), or run `/mcp` (CLI), and select **Authenticate** next to **threadpacket**.",
         },
         {
-          text: `In Antigravity, open **Customizations > Installed**, select **Authenticate** next to **threadpacket** under **MCP Servers**, ${signIn} and approve access.`,
+          text: `${SignIn} and approve access, then copy the authorization code from the browser, paste it into **Enter authorization code** in Antigravity, and select **Submit**.`,
         },
       ],
       note: control
-        ? "Want the brief-writing skill bundled too? Clone the repository and run `agy plugin install ./plugin`."
-        : `Want the brief-writing skill bundled too? Clone the repository, set \`url\` in \`plugin/mcp_config.json\` to \`${url}\`, and run \`agy plugin install ./plugin\`.`,
+        ? 'Without the `agy` CLI, add `"threadpacket": {"serverUrl": "https://threadpacket.com/mcp"}` under `mcpServers` in `~/.gemini/config/mcp_config.json`. To bundle the brief-writing skill too, clone the repository and run `agy plugin install ./plugin`.'
+        : `Without the \`agy\` CLI, add \`"threadpacket": {"serverUrl": "${url}"}\` under \`mcpServers\` in \`~/.gemini/config/mcp_config.json\`. To bundle the brief-writing skill too, clone the repository, set \`url\` in \`plugin/mcp_config.json\` to \`${url}\`, and run \`agy plugin install ./plugin\`.`,
       source: { label: "Google Antigravity MCP docs", url: "https://antigravity.google/docs/mcp" },
     },
     {
@@ -156,15 +157,14 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
       name: "Grok",
       level: "docs",
       tag: "From docs",
-      status:
-        "From Grok's custom MCP connector documentation (Streamable HTTP with OAuth 2.1 and PKCE). Using Grok inside Cursor? Add the same server address under Cursor's MCP settings (tested on macOS).",
+      status: "From Grok's custom MCP connector documentation. Not yet tested end to end with Threadpacket.",
       steps: [
         { text: "Open [Grok Connectors](https://grok.com/connectors), select **New Connector**, and choose **Custom**." },
         { text: "Name it **Threadpacket** and paste this server address:", command: url },
         { text: `${SignIn} and approve access.` },
       ],
-      note: "On Grok Business or Enterprise workspaces, an admin enables custom connectors first. Using Grok in Cursor? Add this server address in Cursor's MCP settings instead.",
-      source: { label: "xAI: remote MCP tools", url: "https://docs.x.ai/docs/guides/tools/remote-mcp-tools" },
+      note: "On Grok Business or Enterprise workspaces, an admin enables custom connectors first in console.x.ai. Using Grok in Cursor? Add this server address in its MCP settings instead (tested on macOS).",
+      source: { label: "Grok: connectors", url: "https://docs.grok.com/grok/connectors" },
     },
   ];
   return control ? HOSTED_ORDER.map((id) => list.find((h) => h.id === id)!) : list;

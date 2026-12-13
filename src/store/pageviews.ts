@@ -17,7 +17,7 @@ export interface PageView {
   country: string;
 }
 
-const AUTOMATED = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|python|curl|wget|xai-grok|grok-user/i;
+const AUTOMATED = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|python|curl|wget|xai-grok|grok-user|grok-deepsearch/i;
 const TAG = /^[a-z0-9][a-z0-9._-]{0,31}$/;
 const HOST = /^[a-z0-9][a-z0-9.-]{0,62}[a-z0-9]$/;
 const SUBDOMAIN = /^(www|m|old|out|l|lm)\./;

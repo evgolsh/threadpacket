@@ -107,6 +107,8 @@ describe("agent files on the hosted service", () => {
     expect((await get(hosted, "/", { "user-agent": "Mozilla/5.0 (compatible; Claude-User/1.0)", accept: "text/html" })).headers.get("content-type")).toContain("text/markdown");
     expect((await get(hosted, "/", { "user-agent": "Mozilla/5.0 (compatible; GrokBot/1.0; +https://x.ai)", accept: "text/html" })).headers.get("content-type")).toContain("text/markdown");
     expect((await get(hosted, "/", { "user-agent": "xAI-Grok/1.0", accept: "text/html" })).headers.get("content-type")).toContain("text/markdown");
+    expect((await get(hosted, "/", { "user-agent": "Grok-DeepSearch/1.0", accept: "text/html" })).headers.get("content-type")).toContain("text/markdown");
+    expect((await get(hosted, "/", { "user-agent": "xAI-SearchBot/1.0", accept: "text/html" })).headers.get("content-type")).toContain("text/markdown");
     expect((await get(hosted, "/index.md")).headers.get("content-type")).toContain("text/markdown");
   });
 
