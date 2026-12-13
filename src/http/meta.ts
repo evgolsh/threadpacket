@@ -6,7 +6,7 @@ import type { Config } from "../env";
  */
 
 /** The link-preview image. Raise v whenever docs/og.png is re-rendered, so link previews fetch the new image. */
-export const OG_IMAGE_PATH = "/img/og.png?v=2";
+export const OG_IMAGE_PATH = "/img/og.png?v=3";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
