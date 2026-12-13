@@ -41,7 +41,7 @@ const KEYWORDS = [
   "share Claude context with ChatGPT",
   "send files between AI agents",
   "remote MCP OAuth",
-  "Claude Code Codex Cursor Hermes",
+  "Claude Code Codex Cursor Antigravity Grok Hermes",
   "Model Context Protocol",
 ];
 
@@ -113,7 +113,7 @@ Threadpacket is not the right tool for live chat between people, permanent file 
 }
 
 function hostedSetup(f: Facts): string {
-  return `1. **Connect Threadpacket in your assistant.** Add the MCP server \`${f.mcp}\`. In Claude, open \`${claudeInstallLink(f.mcp)}\`: it opens Claude's custom connector form with the name and address filled in. Steps for ChatGPT, Codex, Claude Code and Hermes: ${f.site}/connect.
+  return `1. **Connect Threadpacket in your assistant.** Add the MCP server \`${f.mcp}\`. In Claude, open \`${claudeInstallLink(f.mcp)}\`: it opens Claude's custom connector form with the name and address filled in. Steps for ChatGPT, Codex, Claude Code, Antigravity, Grok and Hermes: ${f.site}/connect.
 2. **Create a team when you sign in.** On Threadpacket's sign-in page choose **Create a team**: your username (for example \`joe\`) and, if you like, a team name (for example \`smiths\`; without one the team is named after you). Save the access code it shows once. Your username and access code sign you in from any computer and any assistant. Or create one in a browser at ${f.site}/join.
 3. **Invite the other person.** Ask your assistant “invite anna to Threadpacket”. It calls \`threadpacket_invite\` and gives you a link to send her. The link shows her username and access code once, with buttons that add Threadpacket to Claude or ChatGPT.
 4. **Send a packet.** “Send a packet to anna with the two PDFs.” She says “continue the packet from joe” in her assistant.
@@ -154,7 +154,7 @@ ${limits(f)}
 
 ## Links
 
-- [Assistant setup](${f.site}/connect): steps for Claude, ChatGPT, Codex, Claude Code and Hermes
+- [Assistant setup](${f.site}/connect): steps for Claude, ChatGPT, Codex, Claude Code, Antigravity, Grok and Hermes
 - [Agent guide](${f.site}/agents.md)
 - [Sign-in for agents](${f.site}/auth.md)
 - [MCP server card](${f.site}/mcp/server-card)
@@ -190,7 +190,7 @@ ${PRIVATE_INSTALL}
 
 ## Links
 
-- [Assistant setup](${f.site}/connect): steps for Claude, ChatGPT, Codex, Claude Code and Hermes
+- [Assistant setup](${f.site}/connect): steps for Claude, ChatGPT, Codex, Claude Code, Antigravity, Grok and Hermes
 - [Agent guide](${f.site}/agents.md): how an assistant sets up and uses Threadpacket
 - [Sign-in for agents](${f.site}/auth.md): OAuth 2.1 with dynamic client registration and PKCE
 - [Skill](${f.site}/.well-known/agent-skills/threadpacket/SKILL.md)
@@ -213,7 +213,8 @@ function connectSteps(cfg: Config): string {
       const steps = h.steps
         .map((s, i) => {
           const lead = s.button ? `[${s.button.label.replace(/\s*↗$/, "")}](${s.button.href}): ${s.button.hint} ` : "";
-          const tail = s.address ? ` \`${s.address}\`` : s.command ? `\n\n   \`\`\`sh\n   ${s.command}\n   \`\`\`` : "";
+          const fence = s.command?.startsWith("{") ? "json" : "sh";
+          const tail = s.address ? ` \`${s.address}\`` : s.command ? `\n\n   \`\`\`${fence}\n   ${s.command}\n   \`\`\`` : "";
           return `${i + 1}. ${lead}${s.text}${tail}`;
         })
         .join("\n");
@@ -229,7 +230,7 @@ export function connectMd(cfg: Config): string {
   const f = facts(cfg);
   return `---
 title: Connect an assistant to Threadpacket
-description: How to add the Threadpacket MCP server to Claude, ChatGPT, Codex, Claude Code and Hermes.
+description: How to add the Threadpacket MCP server to Claude, ChatGPT, Codex, Claude Code, Antigravity, Grok and Hermes.
 canonical: ${f.site}/connect
 ---
 
@@ -765,7 +766,7 @@ export function homeJsonLd(cfg: Config): string {
     operatingSystem: "Web",
     serviceType: "MCP server",
     keywords: KEYWORDS.join(", "),
-    featureList: ["Send a brief and original files between AI agents", "Works across Claude Code, Codex, Cursor, Claude, ChatGPT and Hermes", "No AI model calls, no API keys", "7-day auto-delete and instant revocation", "Open source (MIT), self-hostable on Cloudflare"],
+    featureList: ["Send a brief and original files between AI agents", "Works across Claude Code, Codex, Cursor, Antigravity, Claude, ChatGPT, Grok and Hermes", "No AI model calls, no API keys", "7-day auto-delete and instant revocation", "Open source (MIT), self-hostable on Cloudflare"],
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     license: "https://opensource.org/licenses/MIT",
     softwareHelp: { "@type": "CreativeWork", url: `${f.site}/connect` },
@@ -779,7 +780,7 @@ export function homeJsonLd(cfg: Config): string {
     name: "Hand off context and files between AI agents with Threadpacket",
     totalTime: "PT2M",
     step: [
-      { "@type": "HowToStep", name: "Add Threadpacket to your AI agents", text: "Connect Threadpacket MCP in Claude Code, Codex, Cursor, Claude, ChatGPT, or Hermes.", url: `${f.site}/connect` },
+      { "@type": "HowToStep", name: "Add Threadpacket to your AI agents", text: "Connect Threadpacket MCP in Claude Code, Codex, Cursor, Antigravity, Claude, ChatGPT, Grok, or Hermes.", url: `${f.site}/connect` },
       { "@type": "HowToStep", name: "Create your team on sign-in", text: "Choose Create a team on the OAuth sign-in page, pick a username, and save your access code once." },
       { "@type": "HowToStep", name: "Send a packet with brief and files", text: "Ask your agent to send a packet to yourself or a teammate with the original files." },
       { "@type": "HowToStep", name: "Continue in the next agent", text: "Say “Continue my packet” or “Continue the packet from joe” in the receiving agent." },
@@ -836,7 +837,7 @@ function markdownFor(cfg: Config, mdPath: string): string | null {
 }
 
 /** AI fetchers and crawlers that get Markdown for a page even when they ask for HTML. */
-const AGENT_UA = /\b(ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|GPTBot|ChatGPT-User|OAI-SearchBot|PerplexityBot|Perplexity-User)\b/i;
+const AGENT_UA = /\b(ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|GPTBot|ChatGPT-User|OAI-SearchBot|PerplexityBot|Perplexity-User|GrokBot|Grok-User|xAI-Bot|xAI-Grok)\b/i;
 
 /** Whether the request prefers Markdown: Accept ranks text/markdown first, ?mode=agent, or an AI fetcher. */
 export function wantsMarkdown(req: Request): boolean {

@@ -2,7 +2,7 @@ import { shell, type Viewer } from "../console/html";
 import { CONTROL_CENTER_URL, type Config } from "../env";
 import { BASE_CSS, FAVICON_LINK, FONT_PRELOAD, REG_TICKS } from "./style";
 import { INSTALL_URL, GITHUB_URL, PAGE_HEADER_CSS, pageFooter, pageHeader } from "./header";
-import { CLAUDE_ICON, GITHUB_ICON, HERMES_MASK, OPENAI_ICON } from "./assistant-icons";
+import { ANTIGRAVITY_ICON, CLAUDE_ICON, GITHUB_ICON, GROK_ICON, HERMES_MASK, OPENAI_ICON } from "./assistant-icons";
 import { claudeInstallLink, discoveryHead, socialMeta } from "./meta";
 
 /**
@@ -42,7 +42,7 @@ export interface Host {
 }
 
 /** Each assistant's setup steps. Rendered as Markdown for agents in src/http/agents.ts. On the hosted service, `newcomer` (a reader who isn't signed in) is told the sign-in page can create a team. */
-const HOSTED_ORDER = ["claude", "chatgpt", "claude-code", "codex", "hermes"];
+const HOSTED_ORDER = ["claude", "chatgpt", "claude-code", "codex", "antigravity", "hermes", "grok"];
 
 export function hosts(url: string, control = false, newcomer = control): Host[] {
   const signIn = newcomer ? "choose **Create a team** if you're new, or sign in with your username and access code," : "sign in with your username and access code";
@@ -61,6 +61,26 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
         { text: `${SignIn} and approve access.` },
       ],
       source: { label: "Claude Code MCP docs", url: "https://code.claude.com/docs/en/mcp" },
+    },
+    {
+      id: "antigravity",
+      name: "Antigravity",
+      level: "tested",
+      tag: "Tested",
+      status: "Tested with Threadpacket on macOS (Google Antigravity IDE and CLI): sign-in, send, read and inbox.",
+      steps: [
+        {
+          text: "Add `threadpacket` to `~/.gemini/config/mcp_config.json` (or under `mcpServers` if the file already exists):",
+          command: `{"mcpServers": {"threadpacket": {"url": "${url}"}}}`,
+        },
+        {
+          text: `In Antigravity, open **Customizations > Installed**, select **Authenticate** next to **threadpacket** under **MCP Servers**, ${signIn} and approve access.`,
+        },
+      ],
+      note: control
+        ? "Want the brief-writing skill bundled too? Clone the repository and run `agy plugin install ./plugin`."
+        : `Want the brief-writing skill bundled too? Clone the repository, set \`url\` in \`plugin/mcp_config.json\` to \`${url}\`, and run \`agy plugin install ./plugin\`.`,
+      source: { label: "Google Antigravity MCP docs", url: "https://antigravity.google/docs/mcp" },
     },
     {
       id: "hermes",
@@ -131,6 +151,21 @@ export function hosts(url: string, control = false, newcomer = control): Host[] 
       note: "Custom MCP servers require a ChatGPT plan or workspace with developer mode enabled.",
       source: { label: "OpenAI: connect an MCP server", url: "https://developers.openai.com/plugins/quickstart" },
     },
+    {
+      id: "grok",
+      name: "Grok",
+      level: "docs",
+      tag: "From docs",
+      status:
+        "From Grok's custom MCP connector documentation (Streamable HTTP with OAuth 2.1 and PKCE). Using Grok inside Cursor? Add the same server address under Cursor's MCP settings (tested on macOS).",
+      steps: [
+        { text: "Open [Grok Connectors](https://grok.com/connectors), select **New Connector**, and choose **Custom**." },
+        { text: "Name it **Threadpacket** and paste this server address:", command: url },
+        { text: `${SignIn} and approve access.` },
+      ],
+      note: "On Grok Business or Enterprise workspaces, an admin enables custom connectors first. Using Grok in Cursor? Add this server address in Cursor's MCP settings instead.",
+      source: { label: "xAI: remote MCP tools", url: "https://docs.x.ai/docs/guides/tools/remote-mcp-tools" },
+    },
   ];
   return control ? HOSTED_ORDER.map((id) => list.find((h) => h.id === id)!) : list;
 }
@@ -146,7 +181,14 @@ function copyButton(value: string, label: string, cls = "btn"): string {
   return `<button type="button" class="${cls}" data-copy="${esc(value)}" aria-label="${esc(label)}">Copy</button>`;
 }
 
-const LOGOS: Record<string, string> = { "claude-code": CLAUDE_ICON, claude: CLAUDE_ICON, codex: OPENAI_ICON, chatgpt: OPENAI_ICON };
+const LOGOS: Record<string, string> = {
+  "claude-code": CLAUDE_ICON,
+  claude: CLAUDE_ICON,
+  codex: OPENAI_ICON,
+  chatgpt: OPENAI_ICON,
+  antigravity: ANTIGRAVITY_ICON,
+  grok: GROK_ICON,
+};
 const tabLogo = (h: Host): string => `<span class="tab-logo ${h.id}" aria-hidden="true">${LOGOS[h.id] ?? ""}</span>`;
 const dot = (level: Level): string => `<span class="dot ${level}" aria-hidden="true"></span>`;
 
@@ -486,9 +528,9 @@ export function connectPage(cfg: Config, nonce: string, opts: { needsSetup?: boo
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connect Threadpacket MCP to Claude, Codex, ChatGPT, and Hermes</title>
-<meta name="description" content="Connect the Threadpacket remote MCP server to Claude, ChatGPT, Claude Code, Codex, Cursor, or Hermes in under a minute. No email required.">
+<meta name="description" content="Connect the Threadpacket remote MCP server to Claude, ChatGPT, Claude Code, Codex, Antigravity, Grok, Cursor, or Hermes in under a minute. No email required.">
 <link rel="canonical" href="${esc(cfg.publicUrl)}/connect">
-${discoveryHead(cfg, "/connect")}${socialMeta(cfg, "Connect Threadpacket MCP to Claude, Codex, ChatGPT, and Hermes", "Connect the Threadpacket remote MCP server to Claude, ChatGPT, Claude Code, Codex, Cursor, or Hermes in under a minute.", "/connect")}
+${discoveryHead(cfg, "/connect")}${socialMeta(cfg, "Connect Threadpacket MCP to Claude, Codex, ChatGPT, and Hermes", "Connect the Threadpacket remote MCP server to Claude, ChatGPT, Claude Code, Codex, Antigravity, Grok, Cursor, or Hermes in under a minute.", "/connect")}
 <script nonce="${nonce}">document.documentElement.classList.add("js");</script>
 ${FAVICON_LINK}
 ${FONT_PRELOAD}

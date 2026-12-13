@@ -30,14 +30,19 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).toContain(`hermes mcp add threadpacket --url ${ORIGIN}/mcp --auth oauth`);
     expect(html).toContain("<code>trust: untrusted</code>");
     expect(html).toContain(`codex mcp add threadpacket --url ${ORIGIN}/mcp`);
-    for (const host of ["Claude Code", "Hermes", "Claude", "Codex", "ChatGPT"]) {
+    expect(html).toContain("~/.gemini/config/mcp_config.json");
+    expect(html).toContain('<a href="https://grok.com/connectors" target="_blank" rel="noopener">Grok Connectors</a>');
+    for (const host of ["Claude Code", "Antigravity", "Hermes", "Claude", "Codex", "ChatGPT", "Grok"]) {
       expect(html).toContain(`<span class="tab-name">${host}</span>`);
     }
     const tags = [...html.matchAll(/<span class="badge" title="([^"]+)"><span class="dot [a-z]+" aria-hidden="true"><\/span>([^<]+)<\/span>/g)].map((m) => [m[2], m[1]]);
-    expect(tags).toEqual(Array(5).fill(["Tested", "Tested: sign-in and sending worked with Threadpacket."]));
+    expect(tags).toEqual([
+      ...Array(6).fill(["Tested", "Tested: sign-in and sending worked with Threadpacket."]),
+      ["From docs", "From the assistant’s documentation."],
+    ]);
     expect(html).toContain("and ask Claude to attach it by name");
     expect(html).not.toMatch(/role="tab"[^>]*>(?:(?!<\/button>).)*class="dot/s);
-    expect(html.match(/<span class="tab-logo [a-z-]+" aria-hidden="true">/g)?.length).toBe(5);
+    expect(html.match(/<span class="tab-logo [a-z-]+" aria-hidden="true">/g)?.length).toBe(7);
     expect(html).toContain('<span class="tab-logo hermes" aria-hidden="true"></span>');
     expect(html).toMatch(/\.tab-logo\.hermes \{[^}]*mask:url\("data:image\/png;base64,/);
     expect(html).toContain(`<p class="warn-box">To attach files, add <code>${new URL(ORIGIN).host}</code> to the allowed domains`);
@@ -48,7 +53,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
   it("each assistant's visible steps end with the first packet to ask for; notes, plan limits and sources fold into details", async () => {
     const html = await (await SELF.fetch(`${ORIGIN}/connect`)).text();
     const panels = html.split('<section class="host" ').slice(1).map((p) => p.slice(0, p.indexOf("</section>")));
-    expect(panels.map((p) => /^id="panel-([a-z-]+)"/.exec(p)?.[1])).toEqual(["claude-code", "hermes", "claude", "codex", "chatgpt"]);
+    expect(panels.map((p) => /^id="panel-([a-z-]+)"/.exec(p)?.[1])).toEqual(["claude-code", "antigravity", "hermes", "claude", "codex", "chatgpt", "grok"]);
     for (const p of panels) {
       const name = /<h3 class="host-name">([^<]+)<\/h3>/.exec(p)![1]!;
       const [steps, folded] = [p.slice(p.indexOf('<ol class="steps">'), p.indexOf("</ol>")), p.slice(p.indexOf("<details"))];
@@ -72,6 +77,8 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(folded("claude")).toContain("On Team or Enterprise plans");
     expect(folded("chatgpt")).toContain("developer mode enabled");
     expect(folded("hermes")).toContain("On a headless gateway");
+    expect(folded("antigravity")).toContain("agy plugin install ./plugin");
+    expect(folded("grok")).toContain("Using Grok in Cursor?");
     expect(folded("codex")).toContain("<summary>Connection details &amp; source</summary>");
     // Settings a step depends on stay in the visible steps.
     expect(panel("hermes").slice(0, panel("hermes").indexOf("</ol>"))).toContain("<code>trust: untrusted</code>");
@@ -114,8 +121,8 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).not.toContain('<div class="stamp-bar">');
     const copies = [...html.matchAll(/<section class="host" id="panel-([a-z-]+)"|data-copy="([^"]+)" aria-label="Copy the server address"/g)];
     const withAddress = copies.reduce<string[]>((ids, m, i) => (m[2] ? [...ids, copies.slice(0, i).reverse().find((c) => c[1])![1]!] : ids), []);
-    expect(withAddress).toEqual(["claude", "chatgpt"]);
-    expect(html.match(new RegExp(`data-copy="${ORIGIN}/mcp" aria-label="Copy the server address"`, "g"))).toHaveLength(2);
+    expect(withAddress).toEqual(["claude", "chatgpt", "grok"]);
+    expect(html.match(new RegExp(`data-copy="${ORIGIN}/mcp" aria-label="Copy the server address"`, "g"))).toHaveLength(3);
     expect(html).toContain("Check the name <strong>Threadpacket</strong> and this server address, then select <strong>Continue</strong> and <strong>Add</strong>:");
     expect(html).toContain("Name it <strong>Threadpacket</strong>, paste this server address, choose <strong>OAuth</strong>, and select <strong>Create as a plugin</strong>:");
     expect(html).not.toContain("server address above");

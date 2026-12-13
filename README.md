@@ -22,7 +22,9 @@ Connect any supported MCP client to `https://threadpacket.com/mcp`:
 | **Hermes Agent** | `hermes plugins install threadpacket`, add the OAuth entry with `trust: untrusted` in `config.yaml`, then run `hermes mcp login threadpacket` |
 | **Claude** | [Add custom connector](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Threadpacket&connectorUrl=https%3A%2F%2Fthreadpacket.com%2Fmcp) |
 | **Claude Code / Codex** | Install the [plugin](plugin/README.md#install) (adds the brief-writing skill) or connect `https://threadpacket.com/mcp` |
+| **Google Antigravity** | Add `{"mcpServers":{"threadpacket":{"url":"https://threadpacket.com/mcp"}}}` to `~/.gemini/config/mcp_config.json` (or run `agy plugin install ./plugin` from a clone), then select **Authenticate** under **Customizations > Installed** |
 | **Cursor** | Add `https://threadpacket.com/mcp` as a remote MCP server and sign in with OAuth |
+| **Grok** | Open [grok.com/connectors](https://grok.com/connectors), select **New Connector > Custom**, paste `https://threadpacket.com/mcp`, and sign in with OAuth |
 | **ChatGPT & others** | Add `https://threadpacket.com/mcp` (see [Assistant setup](https://threadpacket.com/connect)) |
 
 1. **Create a team.** On the sign-in page, choose **Create a team**, pick a username (team name is optional), and save the generated access code once. The same username and access code work across every machine and client you connect.

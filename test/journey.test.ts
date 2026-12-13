@@ -59,7 +59,7 @@ describe("the hosted story: joe and anna", () => {
     const setup = await text("/connect");
     expect(setup).toContain("New to Threadpacket? Create your team when you sign in.");
     expect(setup).toContain("<strong>Create a team</strong> if you&#39;re new");
-    expect(firstPackets(setup)).toEqual(Array(5).fill("Send myself a packet."));
+    expect(firstPackets(setup)).toEqual(Array(7).fill("Send myself a packet."));
     expect(cards(setup)).toEqual(["Invite your partner", "Send a packet", "Pick up a packet"]);
     expect(setup).toContain("“Send a packet to anna.”");
     hostedStory(setup, "/connect");
@@ -86,7 +86,7 @@ describe("the hosted story: joe and anna", () => {
     // In the browser, joe's Assistant setup shows what an admin does next: try it alone, invite, then send a packet.
     const joe = await signIn(team, "joe", joeCode);
     const joeSetup = await text("/connect", joe);
-    expect(firstPackets(joeSetup)).toEqual(Array(5).fill("Send myself a packet."));
+    expect(firstPackets(joeSetup)).toEqual(Array(7).fill("Send myself a packet."));
     expect(cards(joeSetup)).toEqual(["Invite your partner", "Send a packet"]);
     expect(joeSetup).toContain("“Invite my partner to Threadpacket.”");
     // Signed in, the sign-in step no longer offers Create a team, and the setup window keeps its own layout class
@@ -114,7 +114,7 @@ describe("the hosted story: joe and anna", () => {
     expectOk(await call(joeToken, "threadpacket_send", { title: "Tax letter", brief: "Call the tax office on Monday.", to: "anna", idempotency_key: crypto.randomUUID() }));
     const anna = await signIn(team, "anna", annaCode);
     const annaSetup = await text("/connect", anna);
-    expect(firstPackets(annaSetup)).toEqual(Array(5).fill("Continue my packet."));
+    expect(firstPackets(annaSetup)).toEqual(Array(7).fill("Continue my packet."));
     expect(cards(annaSetup)).toEqual(["Send a packet"]);
     expect(annaSetup).not.toContain("Invite my partner");
     expect(annaSetup).not.toContain("<strong>Create a team</strong>");
