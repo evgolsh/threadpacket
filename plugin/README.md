@@ -69,4 +69,4 @@ A Threadpacket team. Create one at [threadpacket.com/join](https://threadpacket.
 
 ## Your own server
 
-Threadpacket is open source. If your team runs its own Threadpacket server, change the URL in `.mcp.json` (Claude Code), `mcp.json` (ChatGPT, Codex) and `mcp_config.json` (Antigravity) to your server's `/mcp` address before you install. In Hermes, use that address as the `url` of the `config.yaml` entry above.
+Threadpacket is open source. If your team runs its own Threadpacket server, change the URL in `.mcp.json` to your server's `/mcp` address before you install. In Hermes, use that address as the `url` of the `config.yaml` entry above.
