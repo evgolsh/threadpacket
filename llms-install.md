@@ -4,7 +4,7 @@ Use this guide when asked to deploy Threadpacket into the user's Cloudflare acco
 
 If the user only wants to send files and instructions to a partner's or teammate's assistant, they do not need a deployment: the free hosted service works without one. Point them to https://threadpacket.com/llms.txt instead, and continue here only if they want their own private server.
 
-You need command execution on the computer where the deployment clone will be kept. If this chat has no such access, say so and give the user the [README terminal steps](README.md#option-1-terminal-setup). Do not claim to have installed anything. Running on a remote computer is possible, but requires the remote Cloudflare login flow below and deliberate retention of that clone.
+You need command execution on the computer where the deployment clone will be kept. On Windows, run everything inside WSL. If this chat has no such access, say so and give the user the [README terminal steps](README.md#option-1-terminal-setup). Do not claim to have installed anything. Running on a remote computer is possible, but requires the remote Cloudflare login flow below and deliberate retention of that clone.
 
 ## 1. Establish intent and prerequisites
 
@@ -34,9 +34,9 @@ Validate usernames **before** the script deploys:
 - No `team` or `all`; no blanks or duplicates.
 - The user's own username must be first and valid. The first one becomes the admin. The script stops on an invalid or repeated username before it changes anything.
 
-Pass `--members=tim,tom`, substituting the confirmed usernames. On a new server the script stops without it. `npm run setup -- --help` lists the options and changes nothing; there is no dry-run mode.
+Pass `--members=tim,tom`, substituting the confirmed usernames. Without it, setup asks for the usernames in a terminal and stops in a non-interactive run. `npm run setup -- --help` lists the options and changes nothing; there is no dry-run mode.
 
-If the Cloudflare login has several accounts, the script lists them and stops before it creates anything. Ask the user which one to use, then pass `--account=<name or id>`; do not choose for them. The script does not ask about the Worker name or about redeploying an existing Worker. Changing only the Worker name does not guarantee isolation because fallback resource names are fixed.
+If the Cloudflare login has several accounts, setup asks which one to use. In a non-interactive run it lists them and stops before it creates anything. Ask the user which one, then pass `--account=<name or id>`; do not choose for them. The script does not ask about the Worker name or about redeploying an existing Worker. Changing only the Worker name does not guarantee isolation because fallback resource names are fixed.
 
 ## 2. Clone, authenticate and deploy
 
@@ -176,9 +176,9 @@ Check for an existing MCP entry named `threadpacket` before changing client conf
 
 ## 5. Verify an actual self-packet across assistants
 
-After connection, check that the host exposes `threadpacket_send`, `threadpacket_inbox`, `threadpacket_read`, `threadpacket_upload_url` and `threadpacket_revoke`.
+After connection, check that the host exposes `threadpacket_send`, `threadpacket_inbox`, `threadpacket_read`, `threadpacket_upload_url`, `threadpacket_revoke` and `threadpacket_invite`.
 
-Begin with text, then test files if requested:
+Ask before sending and revoking a disposable test packet. Begin with text, then test files if requested:
 
 1. In assistant A, signed in as the owner, send a small distinctive brief to self: omit `to`, or set it to the owner's username. Use a fresh `idempotency_key`. Record the returned `packet_id`.
 2. In **a different connected assistant B**, signed in as the same owner, call `threadpacket_inbox`, then `threadpacket_read` on that packet. Verify the returned brief matches what A sent. The user can say: "Check my Threadpacket inbox and continue the packet I just sent."

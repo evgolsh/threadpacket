@@ -135,7 +135,7 @@ test("running it again updates the same server and keeps its members", () => {
 });
 
 test("without usernames, or with a bad one or an unknown option, nothing runs", () => {
-  for (const args of [[], ["--members=tim,team"], ["--members=tim,tim"], ["--members=ab"], ["--members="], ["--member=tim"], ["--temporary", "--account=Acme", "--members=tim"]]) {
+  for (const args of [[], ["--members=tim,team"], ["--members=tim,tim"], ["--members=ab"], ["--members="], ["--members=,tom"], ["--members= ,tom"], ["--members=tim,,tom"], ["--members=tim,"], ["--member=tim"], ["--temporary", "--account=Acme", "--members=tim"]]) {
     const f = folder();
     const r = f.setup(...args);
     assert.equal(r.code, 1, args.join(" "));

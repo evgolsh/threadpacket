@@ -234,11 +234,11 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
         <article class="install-box">
           <span class="opt-k">01 · Terminal</span>
           <h3>Run setup yourself</h3>
-          <p>Requires Git, Node.js 22+, and a free Cloudflare account:</p>
+          <p>Requires Git, Node.js 22+, and a free Cloudflare account. Replace tim and tom with your usernames, yours first:</p>
           <pre><code>git clone https://github.com/evgolsh/threadpacket.git
 cd threadpacket && npm i
 npm run setup -- --members=tim,tom</code></pre>
-          <p>No Cloudflare login yet? Add <code class="flag">--temporary</code> to deploy first and claim a new Cloudflare account by link.</p>
+          <p>No Cloudflare login yet? Add <code class="flag">--temporary</code> to deploy first and claim a new Cloudflare account within 60 minutes.</p>
         </article>
         <article class="install-box">
           <span class="opt-k">02 · Coding agent</span>
@@ -254,7 +254,7 @@ npm run setup -- --members=tim,tom</code></pre>
         </article>
       </div>
       <details class="walkthrough-bar" id="walkthrough">
-        <summary>Watch 28-second private-server walkthrough</summary>
+        <summary>Watch 29-second private-server walkthrough</summary>
         <video muted loop playsinline controls preload="none" src="/demo/threadpacket-demo.mp4" aria-label="Threadpacket walkthrough"></video>
       </details>
     </div>

@@ -70,6 +70,7 @@ if (options.help) {
   console.log(HELP);
   process.exit(0);
 }
+if (process.platform === "win32") stop("On Windows, run setup inside WSL, or use the Deploy to Cloudflare button in the README.");
 if (options.temporary && options.account) stop("--temporary makes a new Cloudflare account, so it cannot be used with --account.");
 
 /** The account every wrangler command runs in, once it is known. */
@@ -115,11 +116,11 @@ const idIn = (raw, re) => {
 };
 
 function parseMembers(list) {
-  const handles = list.split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  const handles = list.split(",").map((h) => h.trim().toLowerCase());
+  if (handles.includes("")) return { error: "A username is empty. Give your own first, then any teammates, for example tim,tom." };
   const bad = handles.filter((h) => !/^[a-z0-9][a-z0-9._-]{2,62}$/.test(h) || ["team", "all"].includes(h));
   if (bad.length) return { error: `Not a username: ${bad.join(", ")}. Use 3 to 63 of a-z, 0-9, dot, underscore and hyphen, and not team or all.` };
   if (new Set(handles).size !== handles.length) return { error: "A username is in the list twice." };
-  if (!handles.length) return { error: "Give at least your own username." };
   return { handles };
 }
 

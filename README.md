@@ -93,11 +93,12 @@ npm install
 npm run setup -- --members=tim,tom
 ```
 
-Put your own username first (`tim,tom`). Setup opens the Cloudflare login, creates the D1 database and KV namespace, deploys the Worker, makes the first user an admin, and prints your `/connect`, `/console`, and access codes.
+Replace `tim` with your username. Replace `tom` with a teammate's username, or omit `,tom` for a solo install. Setup opens the Cloudflare login, creates the D1 database and KV namespace, deploys the Worker, makes the first user an admin, and prints your `/connect`, `/console`, and access codes.
 
 - Usernames: 3 to 63 lowercase letters, digits, dots, underscores, or hyphens, starting with a letter or digit (`team` and `all` are reserved).
 - **No Cloudflare login yet?** Add `--temporary` to deploy first and claim a new Cloudflare account by link within 60 minutes. If you already have a Cloudflare account, use the standard setup. See [setup without a Cloudflare login](docs/DEPLOY.md#without-a-cloudflare-login).
 - **Several Cloudflare accounts:** setup asks which one to use, or pass `--account=<name or id>`.
+- **Windows:** run it inside WSL, or use [Option 3](#option-3-deploy-from-your-browser).
 - If your Cloudflare account already has a Worker named `threadpacket`, review [existing deployments and reruns](docs/DEPLOY.md#existing-deployments-and-reruns) first.
 - **New Cloudflare account:** if it has no `workers.dev` subdomain yet, setup shows the page to register one. Then run the same command again.
 
