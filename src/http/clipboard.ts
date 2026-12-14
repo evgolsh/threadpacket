@@ -37,9 +37,9 @@ const COPY_ICONS =
   '<svg class="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
   '<svg class="i-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
-/** A Copy button. `label` says what it copies, for screen readers. `icon` leaves out the word, for use inside a sentence. */
-export const copyButton = (value: string, label: string, opts: { icon?: boolean } = {}): string =>
-  `<button type="button" class="copy" data-copy="${esc(value)}" aria-label="${esc(label)}"${opts.icon ? ` title="Copy"` : ""}>${COPY_ICONS}<span${opts.icon ? ` class="sr-only"` : ""}>Copy</span></button>`;
+/** A Copy button. `label` says what it copies, for screen readers. */
+export const copyButton = (value: string, label: string): string =>
+  `<button type="button" class="copy" data-copy="${esc(value)}" aria-label="${esc(label)}">${COPY_ICONS}<span>Copy</span></button>`;
 
 /** An address, which may wrap after "//", a slash or a dot, but keeps "/mcp" and names like workers.dev in one piece. */
 export function showAddress(url: string): string {

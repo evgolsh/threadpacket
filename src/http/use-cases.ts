@@ -4,7 +4,7 @@ import { DEPLOY_PATH, GITHUB_URL, PAGE_HEADER_CSS, pageFooter, pageHeader } from
 import { CLAUDE_ICON, GITHUB_ICON, OPENAI_ICON } from "./assistant-icons";
 import { discoveryHead, socialMeta } from "./meta";
 import { AGENT_PROMPT, homeJsonLd } from "./agents";
-import { COPY_FOOT, COPY_SCRIPT_HASH, copyButton, snippet } from "./clipboard";
+import { COPY_FOOT, COPY_SCRIPT_HASH, snippet } from "./clipboard";
 
 const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -90,7 +90,6 @@ const PAGE_CSS = `
   .install-box h3 { font-size:16px; font-weight:600; letter-spacing:-.02em; }
   .install-box p { font-size:12.5px; line-height:1.52; color:var(--muted); }
   .install-box p code { font:500 11px var(--mono); color:var(--ink); background:var(--subtle); border:1px solid var(--line-soft); border-radius:4px; padding:1px 4px; overflow-wrap:anywhere; }
-  .install-box p .copy { min-height:0; padding:1px 4px; vertical-align:-3px; }
   .deploy-button { align-self:flex-start; line-height:0; border-radius:5px; }
   .deploy-button img { display:block; width:184px; height:39px; }
   .walkthrough-bar { padding:12px 24px 16px; border-top:1px solid var(--line-soft); font-size:12.5px; color:var(--muted); }
@@ -155,7 +154,6 @@ export const STAGE_SCRIPT_HASH = "sha256-f5r0e8qNDqCjm+QBaVrcVeVPggcxYDeGizabcEj
 const SETUP_COMMANDS = `git clone ${GITHUB_URL}
 cd threadpacket && npm i
 npm run setup`;
-const SETUP_WITHOUT_LOGIN = "npm run setup -- --temporary";
 
 /** The homepage, served by the hosted service (a private install redirects "/" to /connect). */
 export function useCasesPage(cfg: Config, opts: { active?: boolean; signedIn?: boolean } = {}): string {
@@ -283,10 +281,9 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
       <div class="install-cols">
         <article class="install-box">
           <h3>From your terminal</h3>
-          <p>Requires Git, Node.js 22+, and a free Cloudflare account. Setup asks which usernames to create.</p>
+          <p>Requires Git, Node.js 22+, and a <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">free Cloudflare account</a>. Setup asks which usernames to create.</p>
           <div class="install-do">
             ${snippet("terminal", SETUP_COMMANDS, "Copy the setup commands", { bar: true })}
-            <p>No Cloudflare login yet? Run <span class="whole"><code>${SETUP_WITHOUT_LOGIN}</code>${copyButton(SETUP_WITHOUT_LOGIN, "Copy the setup command without a Cloudflare login", { icon: true })}</span> to deploy first and claim a new Cloudflare account within 60 minutes.</p>
           </div>
         </article>
         <article class="install-box">

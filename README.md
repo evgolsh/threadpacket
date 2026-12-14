@@ -84,7 +84,7 @@ Install once for a private server on your own Cloudflare account (Workers, D1, a
 
 ### Option 1: Terminal setup
 
-Requires **Git**, **Node.js 22+**, and a **free Cloudflare account** (no GitHub account required):
+Requires **Git**, **Node.js 22+**, and a **[free Cloudflare account](https://dash.cloudflare.com/sign-up)** (no GitHub account required):
 
 ```sh
 git clone https://github.com/evgolsh/threadpacket.git
@@ -96,7 +96,6 @@ npm run setup
 Setup asks which usernames to create, opens the Cloudflare login, creates the D1 database and KV namespace, deploys the Worker, makes you an admin, and prints your `/connect`, `/console`, and access codes. To give the usernames in the command, put your own first: `npm run setup -- --members=tim,tom`.
 
 - Usernames: 3 to 63 lowercase letters, digits, dots, underscores, or hyphens, starting with a letter or digit (`team` and `all` are reserved).
-- **No Cloudflare login yet?** Run `npm run setup -- --temporary` to deploy first and claim a new Cloudflare account by link within 60 minutes. If you already have a Cloudflare account, use the standard setup. See [setup without a Cloudflare login](docs/DEPLOY.md#without-a-cloudflare-login).
 - **Several Cloudflare accounts:** setup asks which one to use, or run `npm run setup -- --account=<name or id>`.
 - **Windows:** run it inside WSL, or use [Option 3](#option-3-deploy-from-your-browser).
 - If your Cloudflare account already has a Worker named `threadpacket`, review [existing deployments and reruns](docs/DEPLOY.md#existing-deployments-and-reruns) first.

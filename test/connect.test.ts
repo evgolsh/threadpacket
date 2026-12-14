@@ -315,7 +315,6 @@ describe("connect and homepage (Courier Hybrid)", () => {
     // What the Copy buttons give works as it is: no example usernames to replace.
     expect([...html.matchAll(/data-copy="([^"]+)"/g)].map((m) => m[1])).toEqual([
       `git clone ${GITHUB_URL}\ncd threadpacket &amp;&amp; npm i\nnpm run setup`,
-      "npm run setup -- --temporary",
       `Deploy ${GITHUB_URL} to my Cloudflare account following llms-install.md. Ask me which usernames to create.`,
     ]);
     // The three ways to install are alternatives: one heading for all, "or" between them, no step numbers.

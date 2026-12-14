@@ -6,7 +6,7 @@ Threadpacket runs on Cloudflare Workers with D1 for members, packets and OAuth s
 
 ## Run it yourself
 
-Prerequisites: **Node.js 22+**, npm and **Git**, and a **Cloudflare account**, which you can also [make at the end](#without-a-cloudflare-login). Wrangler declares Node `>=22.0.0`. No GitHub account or fork is required to clone this public repository. On Windows, run setup inside WSL.
+Prerequisites: **Node.js 22+**, npm and **Git**, and a **[free Cloudflare account](https://dash.cloudflare.com/sign-up)**. Wrangler declares Node `>=22.0.0`. No GitHub account or fork is required to clone this public repository. On Windows, run setup inside WSL.
 
 Replace `tim` with your own username, first in the list. Add `tom` only if you want to seed that teammate now:
 
@@ -34,19 +34,6 @@ Save codes privately in a password manager. Open the printed `/console` URL and 
 
 A new Cloudflare account may have no `workers.dev` subdomain. Setup then stops and shows the page to register one. Register it and run the same command again.
 
-### Without a Cloudflare login
-
-```sh
-npm run setup -- --members=tim,tom --temporary
-```
-
-Setup deploys to a [temporary Cloudflare account](https://developers.cloudflare.com/workers/platform/claim-deployments/) and prints a claim link with the server's address and access codes. Using it accepts Cloudflare's [Terms of Service](https://www.cloudflare.com/terms/) and [Privacy Policy](https://www.cloudflare.com/privacypolicy/).
-
-1. Open the claim link, sign in to Cloudflare or sign up, and complete the claim **within 60 minutes**. Cloudflare deletes an unclaimed server with everything on it. Anyone with the link can claim the server, so keep it private.
-2. In the same clone, run `npx wrangler login`, then `npm run setup`. Setup finds the claimed server, saves its account and turns on the hourly cleanup, which an unclaimed account does not allow. Members and codes stay as they are.
-
-Claiming creates a new Cloudflare account next to any you already have. To deploy into an existing account, run setup without `--temporary`. The option works only while Wrangler is signed out.
-
 ### Remote terminal or headless coding assistant
 
 Sign Wrangler in before running setup if its normal localhost browser callback cannot reach the terminal host:
@@ -57,7 +44,7 @@ npx wrangler whoami
 npm run setup -- --members=tim
 ```
 
-Open the URL and complete the device-code approval yourself. Setup itself does not select device login; it uses normal `wrangler login` when unauthenticated. Or skip the login with [`--temporary`](#without-a-cloudflare-login). `--browser=false` suppresses browser launch but does not replace the localhost callback with device authentication.
+Open the URL and complete the device-code approval yourself. Setup itself does not select device login; it uses normal `wrangler login` when unauthenticated. `--browser=false` suppresses browser launch but does not replace the localhost callback with device authentication.
 
 ### Existing deployments and reruns
 

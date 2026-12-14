@@ -11,7 +11,7 @@ You need command execution on the computer where the deployment clone will be ke
 Before creating or changing cloud resources, confirm any answers not already supplied:
 
 1. **The user's own Threadpacket username**, explicitly first in the initial list. Ask for teammates only if they want to seed them now; one username is enough. For the fictional Acme example, `tim` is the owner and `tom` is a teammate. Never infer the owner from a computer login or reuse placeholder users.
-2. **The Cloudflare account to deploy into**, whether an account already exists, and whether it already contains a Threadpacket deployment. If they have no account, or cannot sign in from this computer, offer the [temporary account](#no-cloudflare-login): they sign in or sign up at the end, by opening a link.
+2. **The Cloudflare account to deploy into**, whether an account already exists, and whether it already contains a Threadpacket deployment. If they have no account, they create a free one at https://dash.cloudflare.com/sign-up first.
 3. Permission to provision or reuse the intended Worker, D1 database and KV namespace. If a Worker called `threadpacket` already exists, **stop and resolve whether updating it is intended**. Check for existing configured resources or the fallback names `threadpacket` and `threadpacket-FILES`.
 
 Prerequisites are Git CLI, **Node.js 22+** and npm. The installed Wrangler package declares `engines.node: >=22.0.0`; Node 20 is insufficient. Verify the environment rather than trusting an old global Wrangler:
@@ -70,24 +70,6 @@ npx wrangler whoami
 Ask the user to open the displayed verification URL and approve the displayed device flow privately. Check `wrangler login --help` before recommending `--device` on a different Wrangler version. `--browser=false` only disables auto-opening the browser; it still uses the callback flow unless device mode is selected. Setup's automatic login is plain `wrangler login`, so pre-login is necessary when its localhost callback will not work.
 
 Do not put Cloudflare login secrets, tokens or approval codes in repository files, packets or a final report. Do not replace a blocked login with an unapproved API token or an unrelated account. Account creation and Cloudflare account-specific requirements remain manual.
-
-### No Cloudflare login
-
-If the user has no Cloudflare account, or the login cannot be completed on this computer, setup can deploy to a temporary Cloudflare account. First tell the user that this accepts Cloudflare's [Terms of Service](https://www.cloudflare.com/terms/) and [Privacy Policy](https://www.cloudflare.com/privacypolicy/), and get their yes. Then:
-
-```sh
-npm run setup -- --members=tim --temporary
-```
-
-The output ends with a claim link. Give it to the user at once, with its deadline:
-
-- They must **finish the claim within 60 minutes**: open the link, sign in to Cloudflare or sign up, and confirm. Otherwise Cloudflare deletes the server and everything on it.
-- Anyone with the link can claim the server. Give it only to the user, and keep it out of files, packets and logs.
-- The server gets a Cloudflare account of its own. If the user wants it in an account they already have, use the normal login instead.
-
-After the claim, run `npx wrangler login` (the user approves it), then `npm run setup` in the same clone. It finds the claimed server, saves its account and turns on the hourly cleanup. Members and codes stay. Tell the user if this step is still open: cleanup and updates do not work without it.
-
-`--temporary` works only while Wrangler is signed out. Do not sign the user out of an existing login to use it.
 
 ### Run setup
 

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * One-command Cloudflare setup & deploy for Threadpacket:
- *   1. Checks the Cloudflare login (`wrangler whoami` -> `wrangler login` if needed) and picks the account.
- *      With --temporary there is no login: Cloudflare makes a temporary account, which you claim afterwards
+ *   1. Checks the Cloudflare login (`wrangler whoami` -> `wrangler login` if needed) and picks the account
  *   2. Writes local deployment config to gitignored `wrangler.local.jsonc` (copied from `wrangler.jsonc`), ensuring
  *      the D1 database (`threadpacket`) and the file store (KV namespace `threadpacket-FILES`, or R2 bucket
  *      `BLOBS`) exist
@@ -18,7 +17,6 @@ import { parseArgs } from "node:util";
 
 const CFG_PATH = "wrangler.local.jsonc";
 const CFG_ARGS = ["-c", CFG_PATH];
-const TEMPORARY_CFG_PATH = "wrangler.temporary.jsonc";
 const DB_NAME = "threadpacket";
 const KV_TITLE = "threadpacket-FILES";
 const DB_ID = /("database_id"\s*:\s*")([^"]*)(")/;
@@ -31,8 +29,6 @@ const HELP = `Sets up a private Threadpacket server on Cloudflare, or updates th
 
   --members=<you>,<teammate>  Usernames to create on a new server, yours first. The first one is the admin.
   --account=<name or id>      The Cloudflare account to use, when your login has more than one.
-  --temporary                 No Cloudflare login: deploys to a temporary account and prints a link to claim it.
-                              Cloudflare deletes the server if nobody claims it within 60 minutes.
   --help                      Shows this, and changes nothing.`;
 
 const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
@@ -55,7 +51,6 @@ function readOptions() {
       options: {
         members: { type: "string" },
         account: { type: "string" },
-        temporary: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
@@ -71,23 +66,18 @@ if (options.help) {
   process.exit(0);
 }
 if (process.platform === "win32") stop("On Windows, run setup inside WSL, or use the Deploy to Cloudflare button in the README.");
-if (options.temporary && options.account) stop("--temporary makes a new Cloudflare account, so it cannot be used with --account.");
 
 /** The account every wrangler command runs in, once it is known. */
 let accountId = null;
-/** The link that turns a temporary account into the user's own, and how long it still works. */
-let claim = null;
 
 /** Runs wrangler without showing its output. */
 function wrangler(args, env = {}) {
-  const res = spawnSync("npx", ["wrangler", ...args, ...(options.temporary ? ["--temporary"] : [])], {
+  const res = spawnSync("npx", ["wrangler", ...args], {
     encoding: "utf8",
     stdio: ["inherit", "pipe", "pipe"],
     maxBuffer: 32 * 1024 * 1024,
     env: { ...process.env, ...(accountId ? { CLOUDFLARE_ACCOUNT_ID: accountId } : {}), ...env },
   });
-  const url = /Claim URL:\s*(https:\/\/\S+)/.exec(res.stderr ?? "")?.[1];
-  if (url) claim = { url, within: /Claim within:\s*(.+)/.exec(res.stderr)?.[1]?.trim() ?? "60 minutes" };
   return { ok: res.status === 0, stdout: res.stdout ?? "", stderr: res.stderr || (res.error?.message ?? "") };
 }
 
@@ -149,25 +139,6 @@ const whoami = () => {
   }
 };
 
-async function acceptTemporaryTerms() {
-  console.log(
-    "This makes a temporary Cloudflare account for your server. Continuing means you accept Cloudflare's\n" +
-      "Terms of Service (https://www.cloudflare.com/terms/) and Privacy Policy (https://www.cloudflare.com/privacypolicy/).",
-  );
-  if (interactive && (await ask('Type "yes" to continue: ')).toLowerCase() !== "yes") stop("Nothing was created.");
-}
-
-/** Makes the temporary account. Cloudflare can refuse the first calls for a few seconds. */
-async function openTemporaryAccount() {
-  console.log("Making the temporary account...");
-  for (let tries = 8; ; tries--) {
-    const res = wrangler(["d1", "list", "--json"]);
-    if (res.ok) return;
-    if (tries === 1) stop(`Cloudflare did not make a temporary account:\n${res.stderr}\nTry again in a few minutes, or run npx wrangler login and then setup without --temporary.`);
-    await new Promise((done) => setTimeout(done, 3000));
-  }
-}
-
 const accountList = (accounts) => accounts.map((a) => `  ${a.name}  (${a.id})`).join("\n");
 
 /** The Cloudflare account to use: the one in the config, the one asked for, the only one, or the one chosen. */
@@ -203,13 +174,6 @@ async function chooseAccount(accounts, raw) {
 
 /** Signs in if needed, and settles which account everything below runs in. */
 async function connectCloudflare() {
-  if (options.temporary) {
-    const signedIn = spawnSync("npx", ["wrangler", "whoami", "--json"], { encoding: "utf8", stdio: ["inherit", "pipe", "pipe"] }).status === 0;
-    if (signedIn) stop("You are already signed in to Cloudflare, so you do not need --temporary. Run setup without it.");
-    await acceptTemporaryTerms();
-    await openTemporaryAccount();
-    return;
-  }
   let who = whoami();
   if (!who) {
     console.log("Signing in to Cloudflare...");
@@ -217,8 +181,8 @@ async function connectCloudflare() {
     who = whoami();
     if (!who) {
       stop(
-        "Not signed in to Cloudflare. Either sign in with npx wrangler login (or npx wrangler login --device, when the\n" +
-          "browser is on another computer) and run setup again, or add --temporary to set up now and sign in later.",
+        "Not signed in to Cloudflare. Run npx wrangler login (or npx wrangler login --device, when the browser is on\n" +
+          "another computer), then run setup again. A Cloudflare account is free: https://dash.cloudflare.com/sign-up",
       );
     }
   }
@@ -229,9 +193,7 @@ async function connectCloudflare() {
 }
 
 const notInThisAccount = (what) =>
-  options.temporary
-    ? `This folder already set up a server, and its ${what} is not in this temporary account. If you claimed that server, run npx wrangler login and then npm run setup. If it expired, delete ${CFG_PATH} and run this again.`
-    : `${CFG_PATH} names a ${what} that this Cloudflare account does not have. Sign in to the account that has it with npx wrangler login. To set up a new server instead, delete ${CFG_PATH} first.`;
+  `${CFG_PATH} names a ${what} that this Cloudflare account does not have. Sign in to the account that has it with npx wrangler login. To set up a new server instead, delete ${CFG_PATH} first.`;
 
 function ensureD1AndStore() {
   let raw = readConfig();
@@ -287,11 +249,9 @@ function ensureD1AndStore() {
   }
 }
 
-/** Deploys the Worker. An unclaimed temporary account takes no scheduled jobs, so there the hourly cleanup is left out. */
+/** Deploys the Worker. In an account without a workers.dev subdomain, it stops and shows where to register one. */
 function deployWorker() {
-  if (options.temporary) fs.writeFileSync(TEMPORARY_CFG_PATH, readConfig().replace(/"crons"\s*:\s*\[[^\]]*\]/, ""));
-  const res = wrangler(["deploy", "-c", options.temporary ? TEMPORARY_CFG_PATH : CFG_PATH]);
-  fs.rmSync(TEMPORARY_CFG_PATH, { force: true });
+  const res = wrangler(["deploy", ...CFG_ARGS]);
   const registerPage = /https:\/\/dash\.cloudflare\.com\/\w+\/workers\/onboarding/.exec(res.stdout + res.stderr)?.[0];
   if (!res.ok && registerPage) stop(`This Cloudflare account has no workers.dev subdomain yet. Register one on this page, then run the same command again:\n  ${registerPage}`);
   return checked("Deploying the Worker", res);
@@ -350,13 +310,5 @@ if (seeded?.length) {
   console.log("\nThis server has no members yet. Add yourself with: npm run setup -- --members=<you>");
 } else if (handles.length) {
   console.log("\nThis server already has members, so --members added nobody. Add people in the console, or with npm run member:add -- <username>.");
-}
-if (claim) {
-  console.log(`\nKeep this server: claim it within ${claim.within}, or Cloudflare deletes it. Open this link, then sign in or sign up (free):`);
-  console.log(`  ${claim.url}`);
-  console.log("Anyone with the link can take the server, so do not share it.");
-  console.log("After you claim it, run these two in this folder. They turn on the hourly cleanup and let you update the server:");
-  console.log("  npx wrangler login");
-  console.log("  npm run setup");
 }
 console.log("");

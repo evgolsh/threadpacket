@@ -12,15 +12,12 @@ import { after, test } from "node:test";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const ACME = { id: "a".repeat(32), name: "Acme" };
 const OTHER = { id: "b".repeat(32), name: "Other" };
-const TEMP = { id: "e".repeat(32), name: "temp-name" };
-const PLACEHOLDER_DB = "00000000-0000-0000-0000-000000000000";
 
 const FAKE_NPX = `#!${process.execPath}
 const fs = require("node:fs");
 const file = process.env.FAKE_STATE;
 const s = JSON.parse(fs.readFileSync(file, "utf8"));
 const args = process.argv.slice(3); // after "wrangler"
-const temporary = args.includes("--temporary");
 const cfgFile = args.includes("-c") ? args[args.indexOf("-c") + 1] : "wrangler.jsonc";
 const cfg = fs.readFileSync(cfgFile, "utf8");
 const pinned = /^\\s*"account_id"\\s*:\\s*"([^"]+)"/m.exec(cfg)?.[1];
@@ -31,16 +28,8 @@ s.calls.push(args.join(" "));
 if (s.failOn && args.join(" ").startsWith(s.failOn)) fail("Cloudflare is not answering");
 if (is("whoami")) done(JSON.stringify(s.signedIn ? { loggedIn: true, accounts: s.accounts } : { loggedIn: false }), s.signedIn ? 0 : 1);
 if (is("login")) { if (s.loginWorks) s.signedIn = true; done(""); }
-let account;
-if (temporary) {
-  if (s.signedIn) fail("You're already authenticated with Cloudflare");
-  if (s.notReady) { s.notReady--; fail("Authentication error [code: 10000]"); }
-  account = "${TEMP.id}";
-  process.stderr.write("Temporary account ready:\\n\\tAccount: temp-name (created)\\n\\tClaim within: 58 minutes\\n\\tClaim URL: https://dash.cloudflare.com/claim-preview?claimToken=abc\\n");
-} else {
-  if (!s.signedIn) fail("Not signed in");
-  account = pinned ?? process.env.CLOUDFLARE_ACCOUNT_ID ?? (s.accounts.length === 1 ? s.accounts[0].id : fail("More than one account available"));
-}
+if (!s.signedIn) fail("Not signed in");
+const account = pinned ?? process.env.CLOUDFLARE_ACCOUNT_ID ?? (s.accounts.length === 1 ? s.accounts[0].id : fail("More than one account available"));
 const mine = (s.in[account] ??= { d1: [], kv: [], members: [], admins: [], deploys: 0 });
 if (is("d1", "list")) done(JSON.stringify(mine.d1));
 if (is("d1", "create")) { const uuid = "d1d1d1d1-0000-4000-8000-00000000000" + (mine.d1.length + 1); mine.d1.push({ uuid, name: args[2] }); done('{ "d1_databases": [{ "binding": "threadpacket", "database_id": "' + uuid + '" }] }'); }
@@ -48,12 +37,9 @@ if (is("kv", "namespace", "list")) done(JSON.stringify(mine.kv));
 if (is("kv", "namespace", "create")) { const id = "cafe" + String(mine.kv.length + 1).padStart(28, "0"); mine.kv.push({ id, title: args[3] }); done('{ "kv_namespaces": [{ "binding": "FILES", "id": "' + id + '" }] }'); }
 if (is("d1", "migrations", "apply")) done("Migrations applied");
 if (is("deploy")) {
-  const crons = /"crons"\\s*:\\s*\\["/.test(cfg);
-  if (temporary && crons) fail("This account has reached the Workers Free limit of 0 cron triggers per account. [code: 10072]");
   if (s.noSubdomain) fail("You can either deploy your worker to one or more routes by specifying them in your wrangler.local.jsonc file, or register a workers.dev subdomain here:\\nhttps://dash.cloudflare.com/" + account + "/workers/onboarding");
   mine.deploys++;
-  mine.crons = crons;
-  done("Deployed https://threadpacket." + (temporary ? "temp-name" : "acme") + ".workers.dev");
+  done("Deployed https://threadpacket.acme.workers.dev");
 }
 if (is("d1", "execute")) {
   const q = args[args.indexOf("--command") + 1];
@@ -85,6 +71,7 @@ function folder(state = {}) {
     read,
     change: (fn) => { const s = read(); fn(s); write(s); },
     config: () => { try { return fs.readFileSync(path.join(dir, "wrangler.local.jsonc"), "utf8"); } catch { return null; } },
+    editConfig: (fn) => { const file = path.join(dir, "wrangler.local.jsonc"); fs.writeFileSync(file, fn(fs.readFileSync(file, "utf8"))); },
     remove: (name) => fs.rmSync(path.join(dir, name)),
     setup(...args) {
       const res = spawnSync(process.execPath, [path.join(ROOT, "scripts/deploy.mjs"), ...args], {
@@ -111,7 +98,6 @@ test("a new server: makes its own database and file store, pins the account, and
   assert.match(f.config(), new RegExp(`"id": "${acme.kv[0].id}"`));
   assert.match(r.out, /https:\/\/threadpacket\.acme\.workers\.dev\/connect/);
   assert.equal(r.out.match(/tp-[\w-]{16}/g).length, 2);
-  assert.doesNotMatch(r.out, /claim/i);
 });
 
 test("a KV namespace called FILES belongs to something else: it is never used", () => {
@@ -135,7 +121,7 @@ test("running it again updates the same server and keeps its members", () => {
 });
 
 test("without usernames, or with a bad one or an unknown option, nothing runs", () => {
-  for (const args of [[], ["--members=tim,team"], ["--members=tim,tim"], ["--members=ab"], ["--members="], ["--members=,tom"], ["--members= ,tom"], ["--members=tim,,tom"], ["--members=tim,"], ["--member=tim"], ["--temporary", "--account=Acme", "--members=tim"]]) {
+  for (const args of [[], ["--members=tim,team"], ["--members=tim,tim"], ["--members=ab"], ["--members="], ["--members=,tom"], ["--members= ,tom"], ["--members=tim,,tom"], ["--members=tim,"], ["--member=tim"]]) {
     const f = folder();
     const r = f.setup(...args);
     assert.equal(r.code, 1, args.join(" "));
@@ -148,7 +134,7 @@ test("--help changes nothing", () => {
   const f = folder();
   const r = f.setup("--help");
   assert.equal(r.code, 0);
-  assert.match(r.out, /--temporary/);
+  assert.match(r.out, /--account/);
   assert.deepEqual(f.read().calls, []);
 });
 
@@ -189,22 +175,31 @@ test("when the members cannot be counted, it stops and prints no codes", () => {
   assert.equal(f.read().in[ACME.id].d1.length, 1);
 });
 
-test("a server this login cannot see, or whose temporary account is gone: it stops and makes no second one", () => {
+test("a server this login cannot see, or a database its account no longer has: it stops and makes no second one", () => {
   const f = folder();
   f.setup("--members=tim");
+  const config = f.config();
   f.change((s) => { s.accounts = [OTHER]; s.calls = []; });
   assert.match(f.setup().out, /has no account/);
-  assert.deepEqual(changes(f.read()), []);
-
-  const t = folder({ signedIn: false });
-  t.setup("--temporary", "--members=tim");
-  const config = t.config();
-  t.change((s) => { s.in = {}; s.calls = []; });
-  const r = t.setup("--temporary", "--members=tim");
+  f.change((s) => { s.accounts = [ACME]; s.in = {}; });
+  const r = f.setup("--members=tim");
   assert.equal(r.code, 1);
-  assert.match(r.out, /If it expired, delete wrangler\.local\.jsonc/);
-  assert.deepEqual(changes(t.read()), []);
-  assert.equal(t.config(), config);
+  assert.match(r.out, /names a database that this Cloudflare account does not have/);
+  assert.deepEqual(changes(f.read()), []);
+  assert.equal(f.config(), config);
+});
+
+test("several accounts and a config that names none: it finds the server by its database", () => {
+  const f = folder();
+  f.setup("--members=tim");
+  f.editConfig((raw) => raw.replace(/\n *"account_id": "[^"]*",/, ""));
+  assert.doesNotMatch(f.config(), /account_id/);
+  f.change((s) => { s.accounts = [OTHER, ACME]; });
+  const r = f.setup();
+  assert.equal(r.code, 0, r.out);
+  assert.match(f.config(), new RegExp(`"account_id": "${ACME.id}"`));
+  const s = f.read();
+  assert.deepEqual([s.in[ACME.id].deploys, s.in[ACME.id].members, s.in[OTHER.id]?.d1 ?? []], [2, ["tim"], []]);
 });
 
 test("a new copy of the repository, in an account with a server: takes it up when its file store is known, else stops", () => {
@@ -237,47 +232,13 @@ test("a new account without a workers.dev subdomain: shows where to register one
   assert.equal(f.read().in[ACME.id].d1.length, 1);
 });
 
-test("not signed in: says how to sign in, and that --temporary needs no login", () => {
+test("not signed in: says how to sign in and where to make an account, then the same command finishes", () => {
   const f = folder({ signedIn: false });
   const r = f.setup("--members=tim");
   assert.equal(r.code, 1);
   assert.match(r.out, /wrangler login --device/);
-  assert.match(r.out, /--temporary/);
+  assert.match(r.out, /https:\/\/dash\.cloudflare\.com\/sign-up/);
   assert.equal(f.config(), null);
   f.change((s) => { s.loginWorks = true; });
   assert.equal(f.setup("--members=tim").code, 0);
-});
-
-test("--temporary: waits for the account, shows the terms and the claim link, and the server is kept after the claim", () => {
-  const f = folder({ signedIn: false, notReady: 1 });
-  const r = f.setup("--temporary", "--members=tim");
-  assert.equal(r.code, 0, r.out);
-  assert.ok(r.out.indexOf("https://www.cloudflare.com/terms/") < r.out.indexOf("Deploying"));
-  assert.match(r.out, /claim it within 58 minutes/);
-  assert.match(r.out, /https:\/\/dash\.cloudflare\.com\/claim-preview\?claimToken=abc/);
-  assert.match(r.out, /https:\/\/threadpacket\.temp-name\.workers\.dev\/mcp/);
-  assert.match(r.out, /tp-/);
-  assert.ok(!f.read().calls.includes("login"));
-  assert.doesNotMatch(f.config(), /account_id/);
-  assert.ok(!f.config().includes(PLACEHOLDER_DB));
-  // The scheduled job is left out of the temporary deploy only.
-  assert.equal(f.read().in[TEMP.id].crons, false);
-  assert.match(f.config(), /"crons": \["/);
-
-  // Claimed into a login that has another account already: setup finds the server by its database.
-  f.change((s) => { s.signedIn = true; s.accounts = [ACME, TEMP]; s.calls = []; });
-  const claimed = f.setup();
-  assert.equal(claimed.code, 0, claimed.out);
-  assert.match(f.config(), new RegExp(`"account_id": "${TEMP.id}"`));
-  const s = f.read();
-  assert.deepEqual([s.in[TEMP.id].deploys, s.in[TEMP.id].members, s.in[ACME.id]?.d1 ?? []], [2, ["tim"], []]);
-  assert.equal(s.in[TEMP.id].crons, true);
-});
-
-test("--temporary while signed in says to leave it out", () => {
-  const f = folder();
-  const r = f.setup("--temporary", "--members=tim");
-  assert.equal(r.code, 1);
-  assert.match(r.out, /already signed in/);
-  assert.deepEqual(changes(f.read()), []);
 });
