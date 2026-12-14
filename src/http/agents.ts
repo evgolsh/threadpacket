@@ -11,6 +11,7 @@ import { hosts, type Host } from "./connect";
 import { BASE_CSS, FAVICON_LINK, FONT_PRELOAD } from "./style";
 import { claudeInstallLink, discoveryHead, inClaudeDirectory, markdownTwin, OG_IMAGE_PATH, socialMeta } from "./meta";
 import { GUIDE_PATHS, GUIDES, guideBySlug, guideJsonLd, guidesIndexMd } from "./guides";
+import { COPY_FOOT, COPY_SCRIPT_HASH, snippet } from "./clipboard";
 
 export { claudeInstallLink };
 
@@ -131,7 +132,10 @@ function privateSetup(f: Facts): string {
 4. **Send a packet.** “Send a packet to tom with the two PDFs.” Tom says “continue the packet from tim” in his assistant.`;
 }
 
-const PRIVATE_INSTALL = `A team that wants its packets on its own infrastructure runs Threadpacket on its own Cloudflare account: one Worker, a D1 database and a KV file store, on Cloudflare's free plan with no card. Only the team's members can sign in, and nothing leaves that account. A coding assistant can do the install: “Deploy ${GITHUB_URL} to my Cloudflare account. Follow llms-install.md. My username is tim; add tom as a teammate.” Guide: ${GITHUB_URL}/blob/main/llms-install.md`;
+/** What to give a coding agent for a private install. It works as it is: the install guide asks for the usernames. */
+export const AGENT_PROMPT = `Deploy ${GITHUB_URL} to my Cloudflare account following llms-install.md. Ask me which usernames to create.`;
+
+const PRIVATE_INSTALL = `A team that wants its packets on its own infrastructure runs Threadpacket on its own Cloudflare account: one Worker, a D1 database and a KV file store, on Cloudflare's free plan with no card. Only the team's members can sign in, and nothing leaves that account. A coding assistant can do the install: “${AGENT_PROMPT}” Guide: ${GITHUB_URL}/blob/main/llms-install.md`;
 
 /** /llms.txt: what Threadpacket is, when to use it, how to start, and where to read more. */
 export function llmsTxt(cfg: Config): string {
@@ -898,7 +902,8 @@ ${paths.map((p) => `  <url><loc>${cfg.publicUrl}${p}</loc>${mod}</url>`).join("\
 `;
 }
 
-/* A small Markdown renderer for the privacy and about pages: headings, paragraphs, lists, links, code, bold. */
+/* A small Markdown renderer for the guides, privacy and about pages: headings, paragraphs, lists, links, code, bold,
+   and fenced commands, which may belong to the list item above them. */
 
 const escHtml = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -916,6 +921,7 @@ export function renderMarkdown(md: string): string {
   const out: string[] = [];
   let list: "ul" | "ol" | null = null;
   let para: string[] = [];
+  let fence: { indent: number; lines: string[] } | null = null;
   const flush = () => {
     if (para.length) out.push(`<p>${inlineMd(para.join(" "))}</p>`);
     para = [];
@@ -925,6 +931,24 @@ export function renderMarkdown(md: string): string {
     list = null;
   };
   for (const line of body.split("\n")) {
+    const mark = /^( *)```/.exec(line);
+    if (fence) {
+      if (!mark) {
+        fence.lines.push(line.slice(fence.indent));
+        continue;
+      }
+      const block = snippet("terminal", fence.lines.join("\n"), `Copy: ${fence.lines[0]}`);
+      if (list && fence.indent) out.push(out.pop()!.replace(/<\/li>$/, () => `${block}</li>`));
+      else out.push(block);
+      fence = null;
+      continue;
+    }
+    if (mark) {
+      flush();
+      if (!mark[1]) close();
+      fence = { indent: mark[1]!.length, lines: [] };
+      continue;
+    }
     const h = /^(#{1,3}) (.*)$/.exec(line);
     const ul = /^- (.*)$/.exec(line);
     const ol = /^\d+\. (.*)$/.exec(line);
@@ -961,13 +985,15 @@ const PROSE_CSS = `
   .prose p,.prose li { font-size:15px; line-height:1.65; color:var(--ink); }
   .prose p { margin:0 0 12px; } .prose ul,.prose ol { padding-left:22px; margin:0 0 12px; } .prose li { margin-block:6px; }
   .prose a { text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
-  .prose code { font:500 13px var(--mono); overflow-wrap:anywhere; }
+  .prose :is(p,li) > code { font:500 .86em var(--mono); background:var(--subtle); border:1px solid var(--line-soft); border-radius:4px; padding:1px 5px; overflow-wrap:anywhere; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .prose .snippet { margin:10px 0 14px; }
   .prose .updated { color:var(--muted); font-size:13px; }
 `;
 
 /** An HTML page from Markdown, with the site's header and footer. */
 export function prosePage(cfg: Config, title: string, md: string, path: string, opts: { updated?: string; signedIn?: boolean; jsonLd?: string } = {}): string {
   const { updated, signedIn, jsonLd } = opts;
+  const content = renderMarkdown(md);
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escHtml(title)}</title>
@@ -977,8 +1003,8 @@ ${discoveryHead(cfg, path)}${socialMeta(cfg, title, /^description: (.*)$/m.exec(
 ${FAVICON_LINK}${FONT_PRELOAD}${jsonLd ? `\n${jsonLd}` : ""}
 <style>${BASE_CSS}${PAGE_HEADER_CSS}${PROSE_CSS}</style></head><body>
 ${pageHeader("use-cases", { active: true, mode: cfg.mode, signedIn })}
-<main id="main" class="site-width"><article class="prose">${renderMarkdown(md)}${updated ? `<p class="updated">Last updated ${escHtml(updated)}.</p>` : ""}</article></main>
-${pageFooter({ active: true, mode: cfg.mode, signedIn })}</body></html>`;
+<main id="main" class="site-width"><article class="prose">${content}${updated ? `<p class="updated">Last updated ${escHtml(updated)}.</p>` : ""}</article></main>
+${pageFooter({ active: true, mode: cfg.mode, signedIn })}${content.includes("data-copy") ? COPY_FOOT : ""}</body></html>`;
 }
 
 export const PROSE_HEADERS: Record<string, string> = {
@@ -989,6 +1015,9 @@ export const PROSE_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
+
+/** The guides may also run the Copy button's script, and no other. */
+const GUIDE_HEADERS = { ...PROSE_HEADERS, "content-security-policy": `${PROSE_HEADERS["content-security-policy"]}; script-src '${COPY_SCRIPT_HASH}'` };
 
 const NOT_FOUND_MD = (cfg: Config) =>
   `# Not found\n\nThere is no page at this address on Threadpacket. Start from ${cfg.publicUrl}/llms.txt for what is here, or ${cfg.publicUrl}/connect to connect an assistant.\n`;
@@ -1129,7 +1158,7 @@ export function agentRoutes(): Hono<{ Bindings: Env; Variables: Vars }> {
     const g = guideBySlug(c.req.param("slug"));
     if (!g) return c.notFound();
     if (cfg.mode !== "control") return c.redirect(`${CONTROL_CENTER_URL}${g.path}`, 302);
-    return new Response(prosePage(cfg, g.title, g.body(cfg), g.path, { updated: g.updated, signedIn: hasSessionCookie(c.req.header("cookie")), jsonLd: guideJsonLd(cfg, g) }), { headers: PROSE_HEADERS });
+    return new Response(prosePage(cfg, g.title, g.body(cfg), g.path, { updated: g.updated, signedIn: hasSessionCookie(c.req.header("cookie")), jsonLd: guideJsonLd(cfg, g) }), { headers: GUIDE_HEADERS });
   });
   return app;
 }

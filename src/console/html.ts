@@ -1,4 +1,5 @@
 import { BASE_CSS, BRAND_ICON, FAVICON_LINK, FONT_PRELOAD } from "../http/style";
+import { COPY_SCRIPT, signInDetails } from "../http/clipboard";
 import { CONTROL_CENTER_URL } from "../env";
 
 /**
@@ -117,7 +118,7 @@ nav.side .nav-separator{height:1px;background:var(--line-soft);margin:10px 8px}
 .login{margin-block:clamp(28px,4vh,48px) 64px;display:flex;flex-direction:column;gap:14px}.login>*{max-width:560px}
 dl.kv{margin:0;display:grid;grid-template-columns:124px minmax(0,1fr);gap:6px 12px;font-size:12.5px}
 dl.kv dt{color:var(--muted)}dl.kv dd{margin:0;overflow-wrap:anywhere}
-pre.code{margin:0;font-family:var(--mono);font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--ground);border:1px solid var(--line);border-radius:6px;padding:11px 13px}
+pre.code{margin:0;font-family:var(--mono);font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--subtle);border:1px solid var(--line);border-radius:8px;padding:11px 13px}
 .secret{font-family:var(--mono);font-size:19px;font-weight:500;letter-spacing:.02em;user-select:all;-webkit-user-select:all;background:var(--ground);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:7px;padding:13px 15px;overflow-wrap:anywhere}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .row>.field{width:auto;flex:1 1 180px}
@@ -439,7 +440,7 @@ export function setupPage(ready: boolean, error?: string, opts: { tooShort?: boo
 }
 
 /** After setup: the new admin's access code, shown once. */
-export function setupDonePage(handle: string, code: string): Html {
+export function setupDonePage(handle: string, code: string, publicUrl: string, nonce: string): Html {
   return document(
     "Set up",
     `${flowHeader("/connect", "Assistant setup")}<div class="login">
@@ -447,11 +448,13 @@ export function setupDonePage(handle: string, code: string): Html {
     <div class="t">You are this server's admin</div>
     <div class="small muted">access code for <strong>${esc(handle)}</strong></div>
     <div class="secret" aria-label="access code">${esc(code)}</div>
+    <div><button type="button" class="btn" data-copy="${esc(signInDetails(publicUrl, handle, code))}">Copy sign-in details</button><p id="copy-status" class="sr-only" role="status"></p></div>
     <div class="small">Copy it now: this page will not show it again. Sign in to the console and to each of your assistants with username <span class="mono">${esc(handle)}</span> and this code. If you lose it, another admin can reset it, or run <span class="mono">npm run member:add -- ${esc(handle)}</span>.</div>
     <div class="small muted">The setup code no longer opens anything. You may delete the <span class="mono">THREADPACKET_SETUP_CODE</span> secret.</div>
     <div><a class="btn primary" href="/console/members">Add your teammates</a></div>
   </div>
 </div>`,
+    { nonce, script: COPY_SCRIPT },
   );
 }
 

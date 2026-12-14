@@ -6,6 +6,7 @@ import { markClientUsed, recordEvent } from "../store/events";
 import { checkClient, isAllowedRedirectUri, registeredClient, type KnownClient } from "./clients";
 import { handleOf, isValidTenant, tenantOf } from "../domain/tenant";
 import { AVAIL_CSS, TEAM_CHECK_SCRIPT } from "../http/team-check";
+import { COPY_SCRIPT, signInDetails } from "../http/clipboard";
 
 export { checkClient, isAllowedRedirectUri, registeredClient };
 
@@ -29,7 +30,8 @@ export function authorizeHeaders(nonce = ""): Record<string, string> {
 }
 
 /** A script nonce only when the page shows "Create a team" (the hosted service, a registered assistant). The one
- * script it runs is the live team-name check; every other sign-in page stays script-free. */
+ * script it runs is the live team-name check, and on the page that follows, with the new access code, the Copy
+ * button's. Every other sign-in page stays script-free. */
 export const authorizeNonce = (cfg: Config, client: KnownClient | null): string =>
   cfg.mode === "control" && cfg.signupsOpen && client ? base64url(crypto.getRandomValues(new Uint8Array(16))) : "";
 
@@ -369,7 +371,7 @@ const AUTHORIZE_KEYS = ["client_id", "redirect_uri", "response_type", "code_chal
 const hiddenParams = (params: AuthorizeParams): string => AUTHORIZE_KEYS.map((k) => `<input type="hidden" name="${k}" value="${esc(params[k])}">`).join("");
 
 /** The sign-in an assistant opens: the site's own header and two columns, as on /login and /join. */
-function authorizeDocument(intro: string, stack: string, nonce = ""): string {
+function authorizeDocument(intro: string, stack: string, nonce = "", script = TEAM_CHECK_SCRIPT): string {
   return document(
     "Sign in",
     `${flowHeader("/connect", "Assistant setup", true)}
@@ -379,7 +381,7 @@ function authorizeDocument(intro: string, stack: string, nonce = ""): string {
     <div class="flow-stack">${stack}</div>
   </div>
 </main>`,
-    nonce ? { nonce, script: TEAM_CHECK_SCRIPT, style: AVAIL_CSS } : undefined,
+    nonce ? { nonce, script, style: AVAIL_CSS } : undefined,
     "Threadpacket",
   );
 }
@@ -477,12 +479,12 @@ export function builtinAuthorizePage(cfg: Config, params: AuthorizeParams, clien
  * After "Create a team" on the sign-in page: the new access code, shown once, and a button that signs in with it
  * and returns to the assistant (the same POST as the sign-in form).
  */
-export function teamCreatedAuthorizePage(cfg: Config, params: AuthorizeParams, client: KnownClient, team: string, handle: string, code: string): string {
+export function teamCreatedAuthorizePage(cfg: Config, params: AuthorizeParams, client: KnownClient, team: string, handle: string, code: string, nonce: string): string {
   return authorizeDocument(
     `<div class="flow-complete">✓ Team ${esc(team)} is ready</div><h1>Save your<br>sign-in details.</h1><p>Your username and access code sign you in on any computer and in any assistant. The code is shown only once: save it in your password manager or notes.</p>`,
     `<section class="flow-panel">
       <dl class="credential-meta"><div><dt>Username</dt><dd>${esc(handle)}</dd></div><div><dt>Team</dt><dd>${esc(team)}</dd></div></dl>
-      <div><span class="lbl small muted">Your access code</span><div class="secret" aria-label="access code">${esc(code)}</div></div>
+      <div><span class="lbl small muted">Your access code</span><div class="secret" aria-label="access code">${esc(code)}</div><button type="button" class="btn" data-copy="${esc(signInDetails(cfg.publicUrl, handle, code))}">Copy sign-in details</button><p id="copy-status" class="sr-only" role="status"></p></div>
       <form method="post" action="/authorize">
         ${hiddenParams(params)}
         <input type="hidden" name="handle" value="${esc(handle)}">
@@ -491,6 +493,8 @@ export function teamCreatedAuthorizePage(cfg: Config, params: AuthorizeParams, c
       </form>
       <p class="flow-note">Next, invite the others: ask your assistant “invite anna to Threadpacket”.</p>
     </section>`,
+    nonce,
+    COPY_SCRIPT,
   );
 }
 

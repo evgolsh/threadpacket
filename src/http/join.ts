@@ -4,7 +4,7 @@ import { NEW_HANDLE_PATTERN, NEW_HANDLE_RULE, TEAM_NAME_PATTERN, TEAM_NAME_RULE 
 import { AVAIL_CSS, TEAM_CHECK_SCRIPT } from "./team-check";
 import { CONSOLE_HEADERS, NOT_A_SIGN_IN, document, esc, flowHeader, interactiveHeaders, type Html } from "../console/html";
 import { startSession } from "../console/session";
-import { COPY_SCRIPT } from "./clipboard";
+import { COPY_SCRIPT, signInDetails } from "./clipboard";
 import { REG_TICKS } from "./style";
 
 export function joinPage(cfg: Config, opts: { error?: string; team?: string; handle?: string } = {}, nonce = ""): Html {
@@ -41,7 +41,7 @@ export function joinPage(cfg: Config, opts: { error?: string; team?: string; han
 }
 
 export function joinedPage(team: string, handle: string, code: string, signedIn: boolean, nonce: string, publicUrl: string): Html {
-  const details = `Threadpacket\nServer: ${publicUrl}/mcp\nUsername: ${handle}\nAccess code: ${code}\nSetup: ${publicUrl}/connect`;
+  const details = signInDetails(publicUrl, handle, code);
   return document(
     "Team created",
     `${flowHeader("/", "About Threadpacket", true)}

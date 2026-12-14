@@ -79,6 +79,26 @@ export const BASE_CSS = `${FACES.map(
   .stamp-bar { position: relative; background: var(--ink); color: var(--ground); padding: 8px 16px; font: 500 11px/1.4 var(--mono);
                letter-spacing: .04em; text-transform: uppercase; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .stamp-bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: var(--accent); pointer-events: none; }
+  .snippet { border: 1px solid var(--line); border-radius: 8px; background: var(--subtle); overflow: hidden; }
+  .snippet-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 4px 3px 12px;
+                 border-bottom: 1px solid var(--line); font: 500 11.5px/1.3 var(--sans); color: var(--muted); }
+  .snippet pre { margin: 0; padding: 10px 12px; font: 12px/1.6 var(--mono); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .snippet pre code { font: inherit; background: none; border: 0; padding: 0; }
+  .snippet .ln { display: block; position: relative; padding-left: 2ch; }
+  .snippet .ln::before { content: "$"; position: absolute; left: 0; color: var(--faint); }
+  .snippet .ln .addr { display: inline-block; } /* goes to the next line whole when it fits there */
+  .whole { white-space: nowrap; }
+  /* Beside the first line only: a command that wraps has the full width below the button. */
+  .snippet.line .copy { z-index: 1; float: right; margin: 5px 5px -10px 8px; }
+  .copy { position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 3px 8px; border: 0; border-radius: 6px;
+          background: none; color: var(--muted); font: 500 11.5px/1.3 var(--sans); cursor: pointer; }
+  .copy::after { content: ""; position: absolute; inset: -6px; } /* easier to tap */
+  .copy:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+  .copy svg { flex: none; width: 14px; height: 14px; }
+  .copy .i-done, .copy.done .i-copy { display: none; }
+  .copy.done .i-done { display: block; }
+  .copy.done, .copy.done:hover { color: var(--ok); }
+  @media (scripting: none) { .copy { display: none; } }
   .dot-stage { position: relative; padding: 20px; border-radius: 16px; border: 1px solid var(--line);
                background-color: var(--stage); background-image: radial-gradient(var(--dot) 0.75px, transparent 0.75px); background-size: 14px 14px; }
   .reg-tick { position: absolute; width: 9px; height: 9px; border-color: var(--muted); border-style: solid; pointer-events: none; }

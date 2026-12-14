@@ -4,6 +4,7 @@ import worker from "../src/index";
 import serverJson from "../server.json";
 import { ORIGIN } from "./helpers";
 import { OG_IMAGE_PATH } from "../src/http/meta";
+import { COPY_SCRIPT, COPY_SCRIPT_HASH } from "../src/http/clipboard";
 
 /**
  * What agents read: llms.txt, the MCP server card, the discovery catalogs, Markdown versions of the public
@@ -173,12 +174,24 @@ describe("agent files on the hosted service", () => {
       expect(html, path).toContain(`<link rel="canonical" href="${ORIGIN}${path}">`);
       expect(html, path).toContain('"@type":"TechArticle"');
       expect(html, path).not.toContain("—");
-      expect(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, ""), path).not.toContain("<script");
+      // The only script besides the structured data is the Copy buttons', on a guide that has one.
+      const scripts = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, "").match(/<script\b[\s\S]*?<\/script>/g) ?? [];
+      expect(scripts, path).toEqual(html.includes("data-copy=") ? [`<script>${COPY_SCRIPT}</script>`] : []);
+      expect(res.headers.get("content-security-policy"), path).toContain(`; script-src '${COPY_SCRIPT_HASH}'`);
       const md = await get(hosted, `${path}.md`);
       expect(md.status, `${path}.md`).toBe(200);
       expect(md.headers.get("content-type"), `${path}.md`).toContain("text/markdown");
       expect((await get(env, path)).headers.get("location"), path).toBe(`https://threadpacket.com${path}`);
     }
+    // Commands are code blocks inside their numbered step.
+    const steps = (await (await get(hosted, "/guides/claude-code-to-codex")).text()).split("<h2>Set up both tools once</h2>")[1]!.split("<h2>")[0]!;
+    expect(steps.match(/<ol>/g)).toHaveLength(1);
+    expect(steps.match(/<li>/g)).toHaveLength(3);
+    expect(steps.match(/<\/pre>(?:(?!<li>)[\s\S])*?<\/li>/g)).toHaveLength(3);
+    expect(steps).toContain(`data-copy="claude mcp add --transport http --scope user threadpacket ${ORIGIN}/mcp"`);
+    expect(steps).toContain(`data-copy="codex mcp add threadpacket --url ${ORIGIN}/mcp\ncodex mcp login threadpacket"`);
+    expect(steps).not.toContain("```");
+
     expect((await get(hosted, "/guides/no-such-guide")).status).toBe(404);
     expect((await get(hosted, "/guides/no-such-guide.md")).status).toBe(404);
   });

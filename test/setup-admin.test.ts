@@ -92,6 +92,9 @@ describe("first admin at /console/setup (servers deployed without a terminal)", 
     const page = await res.text();
     const code = secretIn(page);
     expect(code).toMatch(/^tp-[A-Za-z0-9_-]{16}$/);
+    expect(page).toContain(`data-copy="Threadpacket\nServer: ${ORIGIN}/mcp\nUsername: owner\nAccess code: ${code}\nSetup: ${ORIGIN}/connect"`);
+    const nonce = /script-src 'nonce-([^']+)'/.exec(res.headers.get("content-security-policy") ?? "")?.[1];
+    expect(page.match(/<script\b[^>]*>/g)).toEqual([`<script nonce="${nonce}">`, `<script nonce="${nonce}">`]);
     expect(await verifyMemberCode(env.DB, "owner", code)).toBe("owner");
     expect(await admins()).toEqual(["owner"]);
 

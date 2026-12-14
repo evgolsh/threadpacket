@@ -207,6 +207,9 @@ describe("creating a team on the sign-in page", () => {
     expect(html).not.toContain('id="new-team"');
     const code = /tp-[A-Za-z0-9_-]{16}/.exec(html)?.[0];
     expect(code).toBeTruthy();
+    expect(html).toContain(`data-copy="Threadpacket\nServer: ${ORIGIN}/mcp\nUsername: joe\nAccess code: ${code}\nSetup: ${ORIGIN}/connect"`);
+    const nonce = /script-src 'nonce-([^']+)'/.exec(res.headers.get("content-security-policy") ?? "")?.[1];
+    expect(html.match(/<script\b[^>]*>/g)).toEqual([`<script nonce="${nonce}">`, `<script nonce="${nonce}">`]);
     expect(await env.DB.prepare("SELECT handle FROM admin_members WHERE handle = ?").bind(`${team}/joe`).first()).toEqual({ handle: `${team}/joe` });
 
     // The Continue form carries the OAuth request and the new credentials.

@@ -4,6 +4,7 @@ import { BASE_CSS, FAVICON_LINK, FONT_PRELOAD, REG_TICKS } from "./style";
 import { INSTALL_URL, GITHUB_URL, PAGE_HEADER_CSS, pageFooter, pageHeader } from "./header";
 import { ANTIGRAVITY_ICON, CLAUDE_ICON, GITHUB_ICON, GROK_ICON, HERMES_MASK, OPENAI_ICON } from "./assistant-icons";
 import { claudeInstallLink, discoveryHead, inClaudeDirectory, socialMeta } from "./meta";
+import { COPY_SCRIPT, copyButton, showAddress, snippet } from "./clipboard";
 
 /**
  * The Connect page: how to add Threadpacket to each assistant, framed in the Courier Hybrid stage.
@@ -202,10 +203,6 @@ function inline(text: string): string {
     .replace(/\[([^\]]+)\]\(#([a-z-]+)\)/g, '<a href="#panel-$2">$1</a>');
 }
 
-function copyButton(value: string, label: string, cls = "btn"): string {
-  return `<button type="button" class="${cls}" data-copy="${esc(value)}" aria-label="${esc(label)}">Copy</button>`;
-}
-
 const LOGOS: Record<string, string> = {
   "claude-code": CLAUDE_ICON,
   claude: CLAUDE_ICON,
@@ -217,17 +214,7 @@ const LOGOS: Record<string, string> = {
 const tabLogo = (h: Host): string => `<span class="tab-logo ${h.id}" aria-hidden="true">${LOGOS[h.id] ?? ""}</span>`;
 const dot = (level: Level): string => `<span class="dot ${level}" aria-hidden="true"></span>`;
 
-function showAddress(url: string): string {
-  const parts = /^(https?:\/\/)([^/]+)(.*)$/.exec(url);
-  if (!parts) return esc(url);
-  return `${esc(parts[1]!)}<wbr>${esc(parts[2]!).replace(/\./g, ".<wbr>")}<wbr>${esc(parts[3]!)}`;
-}
-
 const addressRow = (url: string): string => `<div class="addr-row"><code>${showAddress(url)}</code>${copyButton(url, "Copy the server address")}</div>`;
-
-function showCommand(cmd: string, url: string): string {
-  return esc(cmd).split(esc(url)).join(showAddress(url));
-}
 
 function stepItem(h: Host, s: Step, url: string): string {
   const address = s.address ? addressRow(s.address) : "";
@@ -236,7 +223,9 @@ function stepItem(h: Host, s: Step, url: string): string {
     return `<li class="button-step"><a class="btn step-button" href="${esc(s.button.href)}" target="_blank" rel="noopener">${esc(s.button.label)}</a><p class="step-hint">${inline(s.button.hint)}</p>${s.fold ? `<details class="step-fold"><summary>${esc(s.fold)}</summary>${manual}</details>` : manual}</li>`;
   }
   const command = s.command
-    ? `<div class="cmd"><code>${showCommand(s.command, url)}</code>${copyButton(s.command, s.command === url ? "Copy the server address" : (s.copyLabel ?? `Copy the ${h.name} command`))}</div>`
+    ? s.command === url
+      ? snippet("prompt", url, "Copy the server address")
+      : snippet("terminal", s.command, s.copyLabel ?? `Copy the ${h.name} command`)
     : "";
   return `<li><p>${inline(s.text)}</p>${address || command}</li>`;
 }
@@ -303,13 +292,10 @@ const PAGE_CSS = `
   .steps li::before { content:counter(step); grid-row:1/span 2; width:24px; height:24px; border:1px solid var(--line); border-radius:50%; background:var(--ground); font:600 11px/22px var(--mono); text-align:center; color:var(--ink); }
   .steps li > * { grid-column:2; }
   .steps p { font-size:13.5px; line-height:1.52; padding-top:1px; max-width:70ch; }
-  .steps p code,.foot code { font:500 .9em var(--mono); background:var(--ground); border:1px solid var(--line-soft); border-radius:4px; padding:1px 5px; overflow-wrap:anywhere; }
-  .cmd { display:flex; align-items:stretch; margin-top:8px; border:1px solid var(--line); border-radius:6px; background:var(--ground); overflow:hidden; }
-  .cmd code { flex:1; min-width:0; padding:8px 12px; font:12px/1.55 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; align-self:center; }
-  .cmd .btn { min-height:0; border:0; border-left:1px solid var(--line); border-radius:0; box-shadow:none; padding:6px 12px; font-size:12px; }
-  .addr-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; }
-  .addr-row code { font:500 12px/1.4 var(--mono); background:var(--ground); border:1px solid var(--line-soft); border-radius:4px; padding:3px 7px; overflow-wrap:anywhere; }
-  .addr-row .btn { min-height:26px; padding:3px 9px; font-size:11px; }
+  .steps p code,.foot code { font:500 .9em var(--mono); background:var(--subtle); border:1px solid var(--line-soft); border-radius:4px; padding:1px 5px; overflow-wrap:anywhere; }
+  .steps .snippet { margin-top:8px; }
+  .addr-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:6px; }
+  .addr-row code { font:500 12px/1.4 var(--mono); background:var(--subtle); border:1px solid var(--line-soft); border-radius:4px; padding:3px 7px; overflow-wrap:anywhere; }
   .warn-box { padding:8px 12px; margin-bottom:8px; background:var(--ground); border:1px solid var(--line-soft); border-radius:6px; color:var(--muted); font-size:12px; line-height:1.48; }
   .steps .btn.step-button { justify-self:start; background:var(--accent); border-color:var(--accent); color:#fff; font-size:13.5px; padding:7px 16px; }
   .steps .btn.step-button:hover { filter:brightness(1.07); color:#fff; }
@@ -321,7 +307,6 @@ const PAGE_CSS = `
   .steps li.first-packet::before { background:var(--ink); border-color:var(--ink); color:var(--ground); }
   .steps .prompt-row { margin-top:6px; }
   .steps .say-quote { font-size:14.5px; padding-top:0; }
-  .steps .prompt-row .btn { min-height:26px; padding:3px 9px; font-size:11px; }
   .foot { padding-top:8px; border-top:1px solid var(--line-soft); font-size:12px; color:var(--muted); }
   .guide-evidence summary,.privacy summary { cursor:pointer; color:var(--muted); font-size:12px; padding:6px 0; }
   .foot .warn-box { margin:4px 0 6px; }
@@ -334,15 +319,13 @@ const PAGE_CSS = `
   .btn:hover { border-color:var(--accent); color:var(--accent); }
   .btn.primary { background:var(--ink); border-color:var(--ink); color:var(--ground); }
   .btn.primary:hover { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .btn.done,.btn.done:hover { background:var(--ok); border-color:var(--ok); color:#fff; }
 
   /* Compact Hairline Prompt Strip: what to say after the first packet */
   .after-title { margin-top:24px; font-size:13px; font-weight:600; letter-spacing:-.01em; }
   .say-strip { margin-top:10px; list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:20px; }
   .say-strip li { border-left:1.5px solid var(--ink); padding-left:14px; display:flex; flex-direction:column; gap:5px; }
-  .prompt-row { display:flex; align-items:center; gap:12px; }
+  .prompt-row { display:flex; align-items:center; gap:6px; }
   .say-quote { font-size:14.5px; font-weight:600; letter-spacing:-.015em; }
-  .say-strip .btn { min-height:26px; padding:3px 9px; font-size:11px; }
 
   .meta-foot { margin-top:22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 18px; font-size:12px; color:var(--muted); }
   .privacy { margin-top:8px; }
@@ -356,7 +339,7 @@ const PAGE_CSS = `
   .gate-card { padding:24px; background:var(--panel); border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
   .gate-card h2 { font-size:20px; font-weight:600; letter-spacing:-.02em; }
   .gate-card p:not(.eyebrow) { font-size:13.5px; color:var(--muted); line-height:1.52; margin-bottom:4px; }
-  .gate-card code { font:.9em var(--mono); background:var(--ground); border:1px solid var(--line-soft); border-radius:4px; padding:1px 5px; }
+  .gate-card code { font:.9em var(--mono); background:var(--subtle); border:1px solid var(--line-soft); border-radius:4px; padding:1px 5px; }
   .gate-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
   .text-link { font-size:13.5px; font-weight:500; text-decoration:none; display:inline-flex; gap:6px; align-items:center; }
   .text-link svg { width:15px; height:15px; flex:none; }
@@ -370,10 +353,6 @@ const PAGE_CSS = `
     [role=tab][aria-selected=true] { box-shadow:none; border-color:var(--accent); }
     .host { padding:16px; }
     .gate-cards { grid-template-columns:1fr; }
-  }
-  @media(max-width:560px) {
-    .cmd { flex-direction:column; }
-    .cmd .btn { border-left:0; border-top:1px solid var(--line); min-height:34px; }
   }
 `;
 
@@ -439,24 +418,8 @@ const CONNECT_SCRIPT = `(function () {
     e.preventDefault();
     select(i, true);
   });
-
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("button[data-copy]");
-    if (!b) return;
-    var value = b.getAttribute("data-copy");
-    function done(ok) {
-      b.textContent = ok ? "Copied" : "Select and copy";
-      b.classList.toggle("done", ok);
-      document.getElementById("copy-status").textContent = ok ? b.getAttribute("aria-label").replace(/^Copy /, "") + " copied." : "Select the text and copy it manually.";
-      setTimeout(function () { b.textContent = "Copy"; b.classList.remove("done"); }, 1800);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(value).then(function () { done(true); }, function () { done(false); });
-    } else {
-      done(false);
-    }
-  });
 })();
+${COPY_SCRIPT}
 `;
 
 interface Say {
@@ -508,13 +471,13 @@ export function connectPage(cfg: Config, nonce: string, opts: { needsSetup?: boo
     </div>
     <div class="gate-cards">
       <article class="gate-card">
-        <p class="eyebrow">01 · Operator of this server</p>
+        <p class="eyebrow">Operator of this server</p>
         <h2>Set up this instance</h2>
         <p>Enter your <code>THREADPACKET_SETUP_CODE</code> secret to create the first admin.</p>
         <a class="site-button primary" href="/console/setup">Set up this server <span aria-hidden="true">↗</span></a>
       </article>
       <article class="gate-card">
-        <p class="eyebrow">02 · Run your own copy</p>
+        <p class="eyebrow">Run your own copy</p>
         <h2>Install Threadpacket</h2>
         <p>Deploy a private Worker on your own free Cloudflare account.</p>
         <div class="gate-actions">

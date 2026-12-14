@@ -233,9 +233,9 @@ export function createApp(): Hono<{ Bindings: Env; Variables: Variables }> {
       const made = await createTeam(c.env.DB, cfg, form.team ?? "", form.handle ?? "", c.req.header("cf-connecting-ip"), "authorize");
       const nonce = authorizeNonce(cfg, client);
       const page = made.ok
-        ? teamCreatedAuthorizePage(cfg, params, client, made.team, made.handle, made.code)
+        ? teamCreatedAuthorizePage(cfg, params, client, made.team, made.handle, made.code, nonce)
         : builtinAuthorizePage(cfg, params, client, { create: { error: made.error, team: made.team, handle: made.handle }, nonce, first: "create_team" });
-      return new Response(page, { status: made.ok ? 200 : made.status, headers: authorizeHeaders(made.ok ? "" : nonce) });
+      return new Response(page, { status: made.ok ? 200 : made.status, headers: authorizeHeaders(nonce) });
     }
     const { response: res, identity } = await handleAuthorizeSubmission(c.env.DB, cfg, form);
     // Signed in for an assistant: this browser is signed in too, as on any service. Only for a form sent from this

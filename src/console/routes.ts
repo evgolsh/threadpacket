@@ -113,7 +113,8 @@ export function consoleRoutes(): Hono<{ Bindings: Env; Variables: ConsoleVariabl
       return html(setupPage(true, `${handle} is already a member. Choose another username, or make ${handle} an admin with npm run admin -- ${handle}.`), 409);
     }
     await recordEvent(db, { kind: "console", name: "setup", subject: handle, outcome: "ok" });
-    const res = html(setupDonePage(handle, code));
+    const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
+    const res = html(setupDonePage(handle, code, c.get("cfg").publicUrl, nonce), 200, interactiveHeaders(nonce));
     const cookie = await startSession(db, handle, c.req.header("cookie"));
     if (cookie) res.headers.append("set-cookie", cookie);
     return res;

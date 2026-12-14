@@ -37,9 +37,19 @@ Threadpacket is an open-source remote MCP server (\`${cfg.mcpResource}\`) built 
 
 Connect Threadpacket in both assistants with the same username and access code (no email, phone number, or Google login):
 
-1. **Claude Code:** run \`claude mcp add --transport http --scope user threadpacket ${cfg.mcpResource}\`, then run \`/mcp\`, choose **threadpacket**, select **Authenticate**, and choose **Create a team** on the sign-in page. Save the access code it shows once.
-2. **Codex CLI:** run \`codex mcp add threadpacket --url ${cfg.mcpResource}\`, then \`codex mcp login threadpacket\`, and sign in with the same username and access code. (If you use the Codex desktop app, add Threadpacket under ChatGPT once and it syncs automatically.)
-3. **Cursor or Hermes:** add \`${cfg.mcpResource}\` as a remote MCP server (or install the Hermes catalog plugin with \`hermes plugins install threadpacket\`). Full steps for every client are on [Assistant setup](/connect).
+1. **Claude Code:** run this command, then run \`/mcp\`, choose **threadpacket**, select **Authenticate**, and choose **Create a team** on the sign-in page. Save the access code it shows once.
+   \`\`\`sh
+   claude mcp add --transport http --scope user threadpacket ${cfg.mcpResource}
+   \`\`\`
+2. **Codex CLI:** run these commands and sign in with the same username and access code. (If you use the Codex desktop app, add Threadpacket under ChatGPT once and it syncs automatically.)
+   \`\`\`sh
+   codex mcp add threadpacket --url ${cfg.mcpResource}
+   codex mcp login threadpacket
+   \`\`\`
+3. **Cursor or Hermes:** in Cursor, add \`${cfg.mcpResource}\` as a remote MCP server. In Hermes, install the catalog plugin with the command below. Full steps for every client are on [Assistant setup](/connect).
+   \`\`\`sh
+   hermes plugins install threadpacket
+   \`\`\`
 
 ## Hand off a task with files
 

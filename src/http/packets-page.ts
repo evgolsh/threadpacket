@@ -115,8 +115,8 @@ a.entry-name:hover{color:var(--accent);text-decoration:underline;text-underline-
 .md p{margin:0 0 12px}.md ul,.md ol{margin:0 0 12px;padding-left:22px}.md li{margin:4px 0}
 .md h3,.md h4,.md h5,.md h6{font-size:15px;font-weight:600;margin:18px 0 6px}
 .md a{text-decoration:underline;text-underline-offset:3px}
-.md code{font:500 12.5px var(--mono);background:var(--ground);border:1px solid var(--line-soft);border-radius:4px;padding:1px 5px}
-.md pre{background:var(--ground);border:1px solid var(--line-soft);border-radius:6px;padding:12px 14px;overflow:auto;margin:0 0 12px}
+.md code{font:500 12.5px var(--mono);background:var(--subtle);border:1px solid var(--line-soft);border-radius:4px;padding:1px 5px}
+.md pre{background:var(--subtle);border:1px solid var(--line-soft);border-radius:6px;padding:12px 14px;overflow:auto;margin:0 0 12px}
 .md pre code{border:0;padding:0;background:none}
 .md blockquote{margin:0 0 12px;padding-left:12px;border-left:2px solid var(--line);color:var(--muted)}
 .md hr{border:0;border-top:1px solid var(--line);margin:16px 0}

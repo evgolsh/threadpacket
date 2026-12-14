@@ -1,4 +1,4 @@
-import { COPY_SCRIPT } from "../http/clipboard";
+import { COPY_SCRIPT, signInDetails } from "../http/clipboard";
 import type { Config } from "../env";
 import { RELEASES_URL, type UpdateState } from "../update-check";
 import { isNewer } from "../version";
@@ -300,7 +300,7 @@ npm run admin -- &lt;handle&gt; --revoke</pre>`}
 /** The new access code, shown once. */
 export function codePage(v: Viewer, handle: string, code: string, kind: "added" | "reset", publicUrl: string, nonce: string): Html {
   const self = handle === v.handle;
-  const invitation = `Threadpacket\nServer: ${publicUrl}/mcp\nUsername: ${handle}\nAccess code: ${code}\nSetup: ${publicUrl}/connect`;
+  const invitation = signInDetails(publicUrl, handle, code);
   return shell(
     "members",
     v,

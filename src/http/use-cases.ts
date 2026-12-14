@@ -3,7 +3,8 @@ import { BASE_CSS, FAVICON_LINK, FILE_ICON, FONT_PRELOAD, REG_TICKS } from "./st
 import { DEPLOY_PATH, GITHUB_URL, PAGE_HEADER_CSS, pageFooter, pageHeader } from "./header";
 import { CLAUDE_ICON, GITHUB_ICON, OPENAI_ICON } from "./assistant-icons";
 import { discoveryHead, socialMeta } from "./meta";
-import { homeJsonLd } from "./agents";
+import { AGENT_PROMPT, homeJsonLd } from "./agents";
+import { COPY_FOOT, COPY_SCRIPT_HASH, copyButton, snippet } from "./clipboard";
 
 const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -75,19 +76,24 @@ const PAGE_CSS = `
   .receipt-line { font:500 11px var(--mono); color:var(--ok); padding:1px 4px; display:flex; align-items:center; gap:6px; }
 
   /* Self-host Pane inside the same Stage */
-  .install-cols { padding:22px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
-  .install-box { min-width:0; border:1px solid var(--line); border-radius:9px; padding:18px; background:var(--ground); display:flex; flex-direction:column; gap:9px; }
-  .install-box .opt-k { font:500 10px var(--mono); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .install-head { padding:26px 24px 0; }
+  .install-head h2 { font-size:20px; font-weight:600; letter-spacing:-.025em; }
+  .install-head p { margin-top:3px; font-size:13.5px; color:var(--muted); }
+  /* Every option has the same three rows (name, what it needs, what to do), so they line up across. */
+  .install-cols { padding:22px 24px 26px; display:grid; grid-template:repeat(3,auto) / minmax(0,1.42fr) minmax(0,1fr) minmax(0,1fr); row-gap:10px; }
+  .install-box { position:relative; min-width:0; padding:0 24px; display:grid; grid-row:span 3; grid-template-rows:subgrid; }
+  .install-do { display:flex; flex-direction:column; gap:12px; }
+  .install-box:first-child { padding-left:0; }
+  .install-box:last-child { padding-right:0; }
+  .install-box + .install-box { border-left:1px solid var(--line); }
+  .install-box .or { position:absolute; left:0; top:0; transform:translateX(-50%); padding:3px 0 6px; background:var(--panel); font:500 13px/1.3 var(--sans); color:var(--muted); }
   .install-box h3 { font-size:16px; font-weight:600; letter-spacing:-.02em; }
   .install-box p { font-size:12.5px; line-height:1.52; color:var(--muted); }
-  .install-box code { font:500 11px var(--mono); background:var(--panel); border:1px solid var(--line-soft); border-radius:4px; padding:1px 4px; overflow-wrap:anywhere; }
-  .install-box code.flag { white-space:nowrap; }
-  .install-box pre { margin:2px 0; padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:6px; font:11px/1.6 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
-  .install-box pre code { border:0; padding:0; background:none; }
-  .install-box blockquote { margin:2px 0; padding:9px 11px; background:var(--panel); border:1px solid var(--line); border-left:2.5px solid var(--accent); border-radius:6px; font-size:12px; line-height:1.48; overflow-wrap:anywhere; }
+  .install-box p code { font:500 11px var(--mono); color:var(--ink); background:var(--subtle); border:1px solid var(--line-soft); border-radius:4px; padding:1px 4px; overflow-wrap:anywhere; }
+  .install-box p .copy { min-height:0; padding:1px 4px; vertical-align:-3px; }
   .deploy-button { align-self:flex-start; line-height:0; border-radius:5px; }
   .deploy-button img { display:block; width:184px; height:39px; }
-  .walkthrough-bar { padding:12px 22px 16px; border-top:1px solid var(--line-soft); font-size:12.5px; color:var(--muted); }
+  .walkthrough-bar { padding:12px 24px 16px; border-top:1px solid var(--line-soft); font-size:12.5px; color:var(--muted); }
   .walkthrough-bar summary { cursor:pointer; font-weight:500; color:var(--ink); }
   .walkthrough-bar video { display:block; width:100%; max-width:720px; aspect-ratio:16/9; margin-top:12px; border:1px solid var(--line); border-radius:8px; background:#141413; }
 
@@ -97,19 +103,33 @@ const PAGE_CSS = `
   .fact dt { font:500 11px var(--mono); text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:4px; }
   .fact dd { font-size:13.5px; line-height:1.48; color:var(--ink); max-width:34ch; }
 
+  @media(max-width:990px) {
+    .install-cols { display:block; }
+    .install-box { padding:0; grid-template-rows:none; row-gap:10px; }
+    .install-box + .install-box { border-left:0; border-top:1px solid var(--line); margin-top:28px; padding-top:26px; }
+    .install-box .or { left:50%; transform:translate(-50%,-50%); padding:0 12px; }
+  }
   @media(max-width:940px) {
     .courier-grid { grid-template-columns:1fr; }
     .c-left { border-right:0; border-bottom:1px solid var(--line); }
     .c-right { border-left:0; border-top:1px solid var(--line); }
-    .install-cols { grid-template-columns:1fr; }
   }
   @media(max-width:720px) {
     .hero { padding-top:24px; }
     .dot-stage { padding:14px; }
-    .c-mid,.install-cols { padding:16px; }
+    .c-mid { padding:16px; }
+    .install-head { padding:20px 16px 0; }
+    .install-cols { padding:18px 16px 20px; }
+    .walkthrough-bar { padding-inline:16px; }
     .facts { grid-template-columns:1fr; gap:16px; }
   }
 `;
+
+/** Works as it is: setup asks for the usernames. */
+const SETUP_COMMANDS = `git clone ${GITHUB_URL}
+cd threadpacket && npm i
+npm run setup`;
+const SETUP_WITHOUT_LOGIN = "npm run setup -- --temporary";
 
 /** The homepage, served by the hosted service (a private install redirects "/" to /connect). */
 export function useCasesPage(cfg: Config, opts: { active?: boolean; signedIn?: boolean } = {}): string {
@@ -230,27 +250,35 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
         <span>Private server // your Cloudflare account (free plan)</span>
         <span>MIT open source</span>
       </div>
+      <div class="install-head">
+        <h2>Pick one way to install</h2>
+        <p>All three set up the same private server.</p>
+      </div>
       <div class="install-cols">
         <article class="install-box">
-          <span class="opt-k">01 · Terminal</span>
-          <h3>Run setup yourself</h3>
-          <p>Requires Git, Node.js 22+, and a free Cloudflare account. Replace tim and tom with your usernames, yours first:</p>
-          <pre><code>git clone https://github.com/evgolsh/threadpacket.git
-cd threadpacket && npm i
-npm run setup -- --members=tim,tom</code></pre>
-          <p>No Cloudflare login yet? Add <code class="flag">--temporary</code> to deploy first and claim a new Cloudflare account within 60 minutes.</p>
+          <h3>From your terminal</h3>
+          <p>Requires Git, Node.js 22+, and a free Cloudflare account. Setup asks which usernames to create.</p>
+          <div class="install-do">
+            ${snippet("terminal", SETUP_COMMANDS, "Copy the setup commands", { bar: true })}
+            <p>No Cloudflare login yet? Run <span class="whole"><code>${SETUP_WITHOUT_LOGIN}</code>${copyButton(SETUP_WITHOUT_LOGIN, "Copy the setup command without a Cloudflare login", { icon: true })}</span> to deploy first and claim a new Cloudflare account within 60 minutes.</p>
+          </div>
         </article>
         <article class="install-box">
-          <span class="opt-k">02 · Coding agent</span>
-          <h3>Ask a coding agent</h3>
+          <span class="or">or</span>
+          <h3>With a coding agent</h3>
           <p>Paste into a coding agent that can run terminal commands (Claude Code, Codex, Antigravity, Gemini CLI, or Hermes):</p>
-          <blockquote>Deploy https://github.com/evgolsh/threadpacket to my Cloudflare account following llms-install.md. My username is tim; add tom as a teammate.</blockquote>
+          <div class="install-do">
+            ${snippet("prompt", AGENT_PROMPT, "Copy the prompt", { bar: true })}
+          </div>
         </article>
         <article class="install-box">
-          <span class="opt-k">03 · Browser</span>
-          <h3>Deploy to Cloudflare</h3>
-          <p>Requires a Cloudflare account and a GitHub or GitLab account. Set <code>THREADPACKET_SETUP_CODE</code> to any 12+ character secret (for example from a password manager), then finish at <code>/console/setup</code>.</p>
-          <a class="deploy-button" href="${DEPLOY_PATH}" target="_blank" rel="noopener"><img src="/img/deploy-to-cloudflare.svg" width="184" height="39" alt="Deploy to Cloudflare"></a>
+          <span class="or">or</span>
+          <h3>From your browser</h3>
+          <p>Requires a Cloudflare account and a GitHub or GitLab account.</p>
+          <div class="install-do">
+            <a class="deploy-button" href="${DEPLOY_PATH}" target="_blank" rel="noopener"><img src="/img/deploy-to-cloudflare.svg" width="184" height="39" alt="Deploy to Cloudflare"></a>
+            <p>Set <code>THREADPACKET_SETUP_CODE</code> to any 12+ character secret (for example from a password manager), then finish at <code>/console/setup</code>.</p>
+          </div>
         </article>
       </div>
       <details class="walkthrough-bar" id="walkthrough">
@@ -274,7 +302,7 @@ npm run setup -- --members=tim,tom</code></pre>
       <dd>Packets are auto-deleted after ${esc(ttl)}. Threadpacket makes no model calls.</dd>
     </div>
   </dl>
-</main>${pageFooter({ active, mode: cfg.mode, signedIn: opts.signedIn })}</body></html>`;
+</main>${pageFooter({ active, mode: cfg.mode, signedIn: opts.signedIn })}${COPY_FOOT}</body></html>`;
 }
 
 export function useCasesHeaders(): Record<string, string> {
@@ -284,6 +312,6 @@ export function useCasesHeaders(): Record<string, string> {
     "referrer-policy": "same-origin",
     "x-content-type-options": "nosniff",
     "content-security-policy":
-      "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      `default-src 'none'; style-src 'unsafe-inline'; script-src '${COPY_SCRIPT_HASH}'; font-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   };
 }

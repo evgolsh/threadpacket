@@ -7,6 +7,7 @@ import { claudeInstallLink } from "../src/http/meta";
 import { FONT_FILES } from "../src/http/style";
 import { DEPLOY_PATH, INSTALL_URL, GITHUB_URL } from "../src/http/header";
 import { CONSOLE_CSS } from "../src/console/html";
+import { COPY_SCRIPT, COPY_SCRIPT_HASH } from "../src/http/clipboard";
 
 /** The homepage is served by the control center (THREADPACKET_MODE=control); a private install sends / to /connect. */
 const control = { ...env, THREADPACKET_MODE: "control" };
@@ -27,7 +28,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
     const html = await res.text();
     expect(html).toContain(`data-copy="${ORIGIN}/mcp"`);
     expect(html).toContain(`claude mcp add --transport http --scope user threadpacket ${ORIGIN}/mcp`);
-    expect(html).toContain("<code>hermes plugins install threadpacket</code>");
+    expect(html).toContain('data-copy="hermes plugins install threadpacket"');
     expect(html).toContain('<a href="https://hermes-agent.nousresearch.com/docs/plugins/threadpacket" target="_blank" rel="noopener">Hermes catalog</a>');
     expect(html).toContain(`hermes mcp add threadpacket --url ${ORIGIN}/mcp --auth oauth`);
     expect(html).toContain("<code>trust: untrusted</code>");
@@ -205,8 +206,8 @@ describe("connect and homepage (Courier Hybrid)", () => {
     const claude = panels.find((p) => p.startsWith('id="panel-claude"'))!;
     const chatgpt = panels.find((p) => p.startsWith('id="panel-chatgpt"'))!;
     expect(claude).toContain('<div class="addr-row"><code>');
-    expect(claude).not.toContain('<div class="cmd">');
-    expect(chatgpt).toContain('<div class="cmd"><code>');
+    expect(claude).not.toContain('<div class="snippet');
+    expect(chatgpt).toContain('<div class="snippet line">');
     expect(chatgpt).not.toContain('<div class="addr-row">');
   });
 
@@ -273,7 +274,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).toContain("prefers-color-scheme: dark");
   });
 
-  it("the Courier Hybrid homepage presents the live packet workspace and CSS-switched self-host tab with zero scripts", async () => {
+  it("the Courier Hybrid homepage presents the live packet workspace and CSS-switched self-host tab, and runs no script but the Copy buttons'", async () => {
     const connectHtml = await (await SELF.fetch(`${ORIGIN}/connect`)).text();
     expect(connectHtml).not.toContain('<a href="/">Home</a>');
 
@@ -283,7 +284,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
     const csp = res.headers.get("content-security-policy") ?? "";
     expect(csp).toContain("default-src 'none'");
     expect(csp).toContain("media-src 'self'");
-    expect(csp).not.toContain("script-src");
+    expect(csp).toContain(`script-src '${COPY_SCRIPT_HASH}'; `);
 
     const html = await res.text();
     expect(html).toContain('<h1 id="hero-title">A mailroom for AI agents.</h1>');
@@ -308,10 +309,17 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).toContain(`class="deploy-button" href="${DEPLOY_PATH}"`);
     expect(html).toContain('<img src="/img/deploy-to-cloudflare.svg" width="184" height="39" alt="Deploy to Cloudflare">');
     expect(html).toContain("THREADPACKET_SETUP_CODE");
-    expect(html).toContain("npm run setup -- --members=tim,tom");
-    expect(html).toContain("My username is tim; add tom as a teammate.");
-    expect(html).toContain('<code class="flag">--temporary</code>');
-    expect(html.match(/0\d · (Terminal|Coding agent|Browser)/g)).toEqual(["01 · Terminal", "02 · Coding agent", "03 · Browser"]);
+    // What the Copy buttons give works as it is: no example usernames to replace.
+    expect([...html.matchAll(/data-copy="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      `git clone ${GITHUB_URL}\ncd threadpacket &amp;&amp; npm i\nnpm run setup`,
+      "npm run setup -- --temporary",
+      `Deploy ${GITHUB_URL} to my Cloudflare account following llms-install.md. Ask me which usernames to create.`,
+    ]);
+    // The three ways to install are alternatives: one heading for all, "or" between them, no step numbers.
+    expect(html).toContain("<h2>Pick one way to install</h2>");
+    expect(html.match(/<h3>(From your terminal|With a coding agent|From your browser)<\/h3>/g)).toEqual(["<h3>From your terminal</h3>", "<h3>With a coding agent</h3>", "<h3>From your browser</h3>"]);
+    expect(html.match(/<span class="or">or<\/span>/g)).toHaveLength(2);
+    expect(html).not.toMatch(/0\d · /);
     expect(html.match(/href="\/deploy"/g)).toHaveLength(1);
     expect(html).toContain('<a class="nav-link nav-secondary" href="/login">Sign in</a>');
     expect(html).toContain('href="/llms.txt"');
@@ -321,7 +329,8 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).not.toContain("—");
     expect(html).toBe(await (await home("/use-cases")).text());
     expect(html).toContain('src="/demo/threadpacket-demo.mp4"');
-    expect(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, "")).not.toContain("<script");
+    expect(html.match(/<script>[\s\S]*?<\/script>/g)).toEqual([`<script>${COPY_SCRIPT}</script>`]);
+    expect(html.match(/<script\b/g)).toHaveLength(2); // this one and the structured data
 
     const vid = await SELF.fetch(`${ORIGIN}/demo/threadpacket-demo.mp4`);
     expect(vid.status).toBe(200);
