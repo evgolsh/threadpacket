@@ -32,7 +32,7 @@ For yourself only, use `--members=tim`. Without `--members`, setup asks for the 
 
 Save codes privately in a password manager. Open the printed `/console` URL and sign in with your first username and code. **Do not use `/console/setup` or set `THREADPACKET_SETUP_CODE` for this CLI flow**: the admin already exists.
 
-For an account with Workers ready, Cloudflare login/consent is normally the only Cloudflare browser step; resource provisioning is automated. **Fresh accounts may need Workers onboarding and a `workers.dev` subdomain.** Setup captures Wrangler's deploy output, so interactive subdomain-registration prompts may not be visible. If deployment reports this requirement or stops there, complete Workers onboarding in Cloudflare, then retry from the same clone with its saved bindings. Do not assume a fully unattended cold-account install. Account creation, account selection and consent remain your responsibility; an assistant cannot approve these on your behalf.
+A new Cloudflare account may have no `workers.dev` subdomain. Setup then stops and shows the page to register one. Register it and run the same command again.
 
 ### Without a Cloudflare login
 

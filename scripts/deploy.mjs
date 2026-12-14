@@ -288,10 +288,11 @@ function ensureD1AndStore() {
 
 /** Deploys the Worker. An unclaimed temporary account takes no scheduled jobs, so there the hourly cleanup is left out. */
 function deployWorker() {
-  if (!options.temporary) return step("Deploying the Worker", ["deploy", ...CFG_ARGS]);
-  fs.writeFileSync(TEMPORARY_CFG_PATH, readConfig().replace(/"crons"\s*:\s*\[[^\]]*\]/, ""));
-  const res = wrangler(["deploy", "-c", TEMPORARY_CFG_PATH]);
-  fs.rmSync(TEMPORARY_CFG_PATH);
+  if (options.temporary) fs.writeFileSync(TEMPORARY_CFG_PATH, readConfig().replace(/"crons"\s*:\s*\[[^\]]*\]/, ""));
+  const res = wrangler(["deploy", "-c", options.temporary ? TEMPORARY_CFG_PATH : CFG_PATH]);
+  fs.rmSync(TEMPORARY_CFG_PATH, { force: true });
+  const registerPage = /https:\/\/dash\.cloudflare\.com\/\w+\/workers\/onboarding/.exec(res.stdout + res.stderr)?.[0];
+  if (!res.ok && registerPage) stop(`This Cloudflare account has no workers.dev subdomain yet. Register one on this page, then run the same command again:\n  ${registerPage}`);
   return checked("Deploying the Worker", res);
 }
 

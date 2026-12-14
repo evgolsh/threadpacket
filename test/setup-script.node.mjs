@@ -50,6 +50,7 @@ if (is("d1", "migrations", "apply")) done("Migrations applied");
 if (is("deploy")) {
   const crons = /"crons"\\s*:\\s*\\["/.test(cfg);
   if (temporary && crons) fail("This account has reached the Workers Free limit of 0 cron triggers per account. [code: 10072]");
+  if (s.noSubdomain) fail("You can either deploy your worker to one or more routes by specifying them in your wrangler.local.jsonc file, or register a workers.dev subdomain here:\\nhttps://dash.cloudflare.com/" + account + "/workers/onboarding");
   mine.deploys++;
   mine.crons = crons;
   done("Deployed https://threadpacket." + (temporary ? "temp-name" : "acme") + ".workers.dev");
@@ -224,6 +225,16 @@ test("a new copy of the repository, in an account with a server: takes it up whe
     assert.equal(f.config(), null);
   }
   assert.deepEqual(changes(f.read()), []);
+});
+
+test("a new account without a workers.dev subdomain: shows where to register one, then the same command finishes", () => {
+  const f = folder({ noSubdomain: true });
+  const r = f.setup("--members=tim");
+  assert.equal(r.code, 1);
+  assert.match(r.out, new RegExp(`no workers.dev subdomain yet.*\\n  https://dash.cloudflare.com/${ACME.id}/workers/onboarding\\n$`));
+  f.change((s) => { s.noSubdomain = false; });
+  assert.match(f.setup("--members=tim").out, /^  tim +tp-/m);
+  assert.equal(f.read().in[ACME.id].d1.length, 1);
 });
 
 test("not signed in: says how to sign in, and that --temporary needs no login", () => {

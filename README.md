@@ -99,7 +99,7 @@ Put your own username first (`tim,tom`). Setup opens the Cloudflare login, creat
 - **No Cloudflare login yet?** Add `--temporary` to deploy first and claim a new Cloudflare account by link within 60 minutes. If you already have a Cloudflare account, use the standard setup. See [setup without a Cloudflare login](docs/DEPLOY.md#without-a-cloudflare-login).
 - **Several Cloudflare accounts:** setup asks which one to use, or pass `--account=<name or id>`.
 - If your Cloudflare account already has a Worker named `threadpacket`, review [existing deployments and reruns](docs/DEPLOY.md#existing-deployments-and-reruns) first.
-- Fresh Cloudflare accounts may prompt you to register a `workers.dev` subdomain; register it and re-run setup.
+- **New Cloudflare account:** if it has no `workers.dev` subdomain yet, setup shows the page to register one. Then run the same command again.
 
 ### Option 2: Ask a coding agent
 

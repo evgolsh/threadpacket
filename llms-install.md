@@ -115,7 +115,7 @@ A completed CLI install does **not** need `THREADPACKET_SETUP_CODE` or `/console
 ### Failure and rerun rules
 
 - Inspect the failed step and its Wrangler output. Do not claim success just because the Worker deployed; member seeding and the admin grant happen afterward.
-- A fresh Cloudflare account may need Workers onboarding and a `workers.dev` subdomain. Setup captures deploy stdout/stderr, which can hide Wrangler's interactive registration prompts. If it fails or stalls at this requirement, ask the user to finish Workers onboarding in Cloudflare, then retry from the same clone with its saved bindings. Do not promise zero-dashboard or unattended cold-account setup.
+- A new Cloudflare account may have no `workers.dev` subdomain. Setup then stops and shows the page to register one. Ask the user to register it, then run the same command again in the same clone.
 - With a nonempty members table, `--members` does not add usernames, rotate codes or grant an admin. A normal rerun does not reset data and does not print existing codes.
 - If an interrupted seed left members but no admin, grant the intended existing owner access with `npm run admin -- tim`. If a code was lost, ask before rotating it with `npm run member:add -- tim`; this signs out that member's existing assistants.
 - If a read/check failed, do not assume the database is empty or absent. Inspect it before retrying provisioning or seeding.
