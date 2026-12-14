@@ -32,10 +32,15 @@ export async function hasAdmin(db: D1Database): Promise<boolean> {
   return (await db.prepare("SELECT 1 AS ok FROM admin_members LIMIT 1").first()) !== null;
 }
 
-const setupCodeOf = (env: Env): string | null => {
+/**
+ * The setup code, if it may make the first admin. A server without members has nothing to protect yet, so any code
+ * does. Once there are members, it needs SETUP_CODE_MIN characters.
+ */
+async function setupCodeOf(env: Env): Promise<string | null> {
   const v = env.THREADPACKET_SETUP_CODE?.trim() ?? "";
-  return v.length >= SETUP_CODE_MIN ? v : null;
-};
+  if (v.length >= SETUP_CODE_MIN) return v;
+  return v && (await env.DB.prepare("SELECT 1 AS ok FROM members LIMIT 1").first()) === null ? v : null;
+}
 
 async function memberExists(db: D1Database, identity: string): Promise<boolean> {
   return isValidIdentity(identity) && (await db.prepare("SELECT 1 AS ok FROM members WHERE handle = ?").bind(identity).first()) !== null;
@@ -60,7 +65,7 @@ export function consoleRoutes(): Hono<{ Bindings: Env; Variables: ConsoleVariabl
   };
   app.get("/console/setup", async (c) => {
     if (await hasAdmin(c.env.DB)) return redirect("/login");
-    return html(setupPage(setupCodeOf(c.env) !== null, undefined, { tooShort: tooShort(c.env) }));
+    return html(setupPage((await setupCodeOf(c.env)) !== null, undefined, { tooShort: tooShort(c.env) }));
   });
 
   app.post("/console/setup", async (c) => {
@@ -69,13 +74,13 @@ export function consoleRoutes(): Hono<{ Bindings: Env; Variables: ConsoleVariabl
       return html(problemPage("Setup refused", "The setup form must be sent from this server's own page."), 403);
     }
     if (await hasAdmin(db)) return redirect("/login");
-    const secret = setupCodeOf(c.env);
+    const secret = await setupCodeOf(c.env);
     if (!secret) return html(setupPage(false, undefined, { tooShort: tooShort(c.env) }), 403);
     if (!(await loginAllowed(db, c.req.header("cf-connecting-ip")))) {
       return html(setupPage(true, "Too many attempts. Try again in 10 minutes."), 429, { "retry-after": "600" });
     }
     const form = formOf(await c.req.parseBody());
-    const given = form.setup_code ?? "";
+    const given = (form.setup_code ?? "").trim();
     // Compare digests, so the comparison takes the same time whatever the lengths.
     if (given.length > 256 || !constantTimeEqual(await sha256Hex(given), await sha256Hex(secret))) {
       await recordEvent(db, { kind: "console", name: "setup", outcome: "refused" }, { unauthenticated: true });

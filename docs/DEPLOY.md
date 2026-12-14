@@ -85,7 +85,7 @@ You need a **Cloudflare account** and a **GitHub or GitLab account**. [Deploy to
 3. Save the **access code** it shows once. You and your assistants sign in with it. The setup code only creates the first admin.
 4. Connect your assistant and add teammates as described [below](#console-members-and-assistant-connections). Nobody deploys again.
 
-The setup page works only while there is no admin and the secret has 12 or more characters. Once an admin exists, it redirects to the console login. If the secret is missing, follow the setup page's instructions for adding it in Cloudflare, or use the CLI member and admin commands from a clone configured for this deployment. Do not point an unconfigured fresh clone at existing data.
+The setup page works only while there is no admin. A secret shorter than 12 characters works only while the server has no members, and is easier for someone else to guess before you finish setup. Once an admin exists, the page redirects to the console login. If the secret is missing, follow the setup page's instructions for adding it in Cloudflare, or use the CLI member and admin commands from a clone configured for this deployment. Do not point an unconfigured fresh clone at existing data.
 
 ## Console, members and assistant connections
 

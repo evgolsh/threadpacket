@@ -211,7 +211,7 @@ The first command adds a member **or resets an existing member's code and signs 
 
 Keep the same deployment clone and its gitignored `wrangler.local.jsonc` file, which holds the user's resource IDs and any custom settings. Pull with `git pull --ff-only`, run `npm install`, then `npm run deploy`. Check Ops and an existing assistant connection afterward. See [updates and recovery](docs/DEPLOY.md#updates-and-recovery).
 
-The [Deploy button](docs/DEPLOY.md#from-your-browser) is the browser route, for a user without a terminal or who prefers Cloudflare's dashboard and Git integration. It needs GitHub or GitLab as well as Cloudflare, and a `THREADPACKET_SETUP_CODE` secret of at least 12 characters. Only that route uses `/console/setup` to create the first admin and reveal a separate member access code. Do not mix this bootstrap into a successful CLI install.
+The [Deploy button](docs/DEPLOY.md#from-your-browser) is the browser route, for a user without a terminal or who prefers Cloudflare's dashboard and Git integration. It needs GitHub or GitLab as well as Cloudflare, and a `THREADPACKET_SETUP_CODE` secret, preferably 12 characters or more. Only that route uses `/console/setup` to create the first admin and reveal a separate member access code. Do not mix this bootstrap into a successful CLI install.
 
 ## Completion report
 

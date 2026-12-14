@@ -403,7 +403,7 @@ ${body}
   );
 }
 
-/** Setup codes shorter than this do not open /console/setup. */
+/** Setup codes shorter than this open /console/setup only on a server without members. */
 export const SETUP_CODE_MIN = 12;
 
 /**
@@ -412,7 +412,7 @@ export const SETUP_CODE_MIN = 12;
  */
 export function setupPage(ready: boolean, error?: string, opts: { tooShort?: boolean } = {}): Html {
   const why = opts.tooShort
-    ? `the <span class="mono">THREADPACKET_SETUP_CODE</span> secret is set but shorter than ${SETUP_CODE_MIN} characters, so it is not accepted`
+    ? `the <span class="mono">THREADPACKET_SETUP_CODE</span> secret is shorter than ${SETUP_CODE_MIN} characters, which a server with members does not accept`
     : "no setup code is set";
   const body = ready
     ? `<form method="post" action="/console/setup" class="panel" autocomplete="off">

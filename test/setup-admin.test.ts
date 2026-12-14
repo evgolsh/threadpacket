@@ -38,16 +38,36 @@ const admins = async () => (await env.DB.prepare("SELECT handle FROM admin_membe
 
 describe("first admin at /console/setup (servers deployed without a terminal)", () => {
   it("without a setup code, explains how to set one and accepts nothing", async () => {
-    for (const code of [undefined, "", "too-short"]) {
+    for (const code of [undefined, "", "  "]) {
       const page = await (await fetchWith(code, "/console/setup")).text();
-      // A short secret (the Deploy button cannot check its length) is named as such, so the fix is clear.
-      expect(page).toContain(code === "too-short" ? "shorter than 12 characters" : "no setup code is set");
+      expect(page).toContain("no setup code is set");
       expect(page).toContain("THREADPACKET_SETUP_CODE");
       expect(page).not.toContain("<form");
       const res = await submit({ setup_code: code ?? "", handle: "owner" }, { setupCode: code });
       expect(res.status).toBe(403);
     }
     expect(await admins()).toEqual([]);
+  });
+
+  it("a short setup code makes the first admin on a server without members", async () => {
+    expect(await (await fetchWith("abc", "/console/setup")).text()).toContain('<form method="post" action="/console/setup"');
+    expect((await submit({ setup_code: "abd", handle: "owner" }, { setupCode: "abc" })).status).toBe(401);
+    expect(await admins()).toEqual([]);
+    // Spaces around a pasted code do not count.
+    const res = await submit({ setup_code: " abc ", handle: "owner" }, { setupCode: "abc" });
+    expect(res.status).toBe(200);
+    expect(await verifyMemberCode(env.DB, "owner", secretIn(await res.text()))).toBe("owner");
+    expect(await admins()).toEqual(["owner"]);
+  });
+
+  it("a short setup code opens nothing once the server has members", async () => {
+    await upsertMember(env.DB, "alex", "alex-code-2026");
+    const page = await (await fetchWith("abc", "/console/setup")).text();
+    expect(page).toContain("shorter than 12 characters");
+    expect(page).not.toContain("<form");
+    expect((await submit({ setup_code: "abc", handle: "owner" }, { setupCode: "abc" })).status).toBe(403);
+    expect(await admins()).toEqual([]);
+    expect(await (await fetchWith(SETUP, "/console/setup")).text()).toContain("<form");
   });
 
   it("with a setup code: points to setup from the login and Connect pages, and refuses wrong codes and other origins", async () => {

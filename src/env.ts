@@ -13,8 +13,9 @@ export interface Env {
   /** Local development only (THREADPACKET_ENV=dev): JSON object { "<token>": "<subject>" }. */
   DEV_TOKENS?: string;
   /**
-   * A secret the deployer chooses (12 characters or more). While no member is an admin, /console/setup accepts it
-   * once to create the first admin. Set by the Deploy to Cloudflare button from .dev.vars.example.
+   * A secret the deployer chooses. While no member is an admin, /console/setup accepts it once to create the first
+   * admin; one shorter than 12 characters only while the server has no members. The Deploy to Cloudflare button asks
+   * for it because of .dev.vars.example.
    */
   THREADPACKET_SETUP_CODE?: string;
   MAX_ATTACHMENT_BYTES?: string;
