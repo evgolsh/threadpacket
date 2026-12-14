@@ -1,23 +1,8 @@
 # Deploy and connect
 
-There are three ways to install Threadpacket, and each one creates the same private server on your Cloudflare account: [from your browser](#from-your-browser) with the Deploy button, [with a coding assistant](#ask-a-coding-assistant), or by [running setup yourself](#run-it-yourself). The [README](../README.md#self-host-on-cloudflare) has the short version. Install once for your whole team; teammates and new assistants only sign in.
+There are three ways to install Threadpacket, and each one creates the same private server on your Cloudflare account: by [running setup yourself](#run-it-yourself), [with a coding assistant](#ask-a-coding-assistant), or [from your browser](#from-your-browser) with the Deploy button. The [README](../README.md#self-host-on-cloudflare) has the short version. Install once for your whole team; teammates and new assistants only sign in.
 
 Threadpacket runs on Cloudflare Workers with D1 for members, packets and OAuth state, and Workers KV for files by default. The Worker is its own OAuth 2.1 server; no external identity provider is needed. Default private installs need no payment method or R2 subscription, within Cloudflare's free-plan limits.
-
-## From your browser
-
-You need a **Cloudflare account** and a **GitHub or GitLab account**. [Deploy to Cloudflare](https://threadpacket.com/deploy) copies the repository to your GitHub or GitLab account, creates the D1 database and KV namespace, and runs `npm run deploy` through Cloudflare's build flow.
-
-1. In the deploy form, make up a password of 12 or more characters for `THREADPACKET_SETUP_CODE`, and save it. [`.dev.vars.example`](../.dev.vars.example) describes it.
-2. After the deploy, open `/console/setup` on your new server. Enter the setup code and your username.
-3. Save the **access code** it shows once. You and your assistants sign in with it. The setup code only creates the first admin.
-4. Connect your assistant and add teammates as described [below](#console-members-and-assistant-connections). Nobody deploys again.
-
-The setup page works only while there is no admin and the secret has 12 or more characters. Once an admin exists, it redirects to the console login. If the secret is missing, follow the setup page's instructions for adding it in Cloudflare, or use the CLI member and admin commands from a clone configured for this deployment. Do not point an unconfigured fresh clone at existing data.
-
-## Ask a coding assistant
-
-Claude Code, Codex, Gemini CLI, Hermes or any assistant that can run commands on your computer can install Threadpacket. Give it the request in the [README](../README.md#option-2-ask-a-coding-agent). The assistant in Cloudflare's dashboard cannot: it has no access to GitHub or a terminal. It follows [llms-install.md](../llms-install.md), which runs the same setup as [Run it yourself](#run-it-yourself) and checks for an existing deployment first. You approve the Cloudflare login and each assistant connection yourself.
 
 ## Run it yourself
 
@@ -58,9 +43,9 @@ npm run setup -- --members=tim,tom --temporary
 Setup deploys to a [temporary Cloudflare account](https://developers.cloudflare.com/workers/platform/claim-deployments/) and prints a claim link with the server's address and access codes. Using it accepts Cloudflare's [Terms of Service](https://www.cloudflare.com/terms/) and [Privacy Policy](https://www.cloudflare.com/privacypolicy/).
 
 1. Open the claim link **within 60 minutes**, sign in to Cloudflare or sign up, and finish the claim. Cloudflare deletes an unclaimed server with everything on it. Anyone with the link can claim the server, so keep it private.
-2. In the same clone, run `npx wrangler login`, then `npm run setup`. It finds the claimed server, saves its account and deploys once more. Members and codes stay as they are. Do this before your first update.
+2. In the same clone, run `npx wrangler login`, then `npm run setup`. Setup finds the claimed server, saves its account and turns on the hourly cleanup, which an unclaimed account does not allow. Members and codes stay as they are.
 
-The server lands in a Cloudflare account of its own, next to any account you already have. To put it in an existing account, run setup without `--temporary`. It works only while Wrangler is signed out.
+Claiming creates a new Cloudflare account next to any you already have. To deploy into an existing account, run setup without `--temporary`. The option works only while Wrangler is signed out.
 
 ### Remote terminal or headless coding assistant
 
@@ -85,6 +70,23 @@ Open the URL and complete the device-code approval yourself. Setup itself does n
 - A partially failed seed may leave members but no admin. Inspect the failure; use `npm run admin -- tim` to grant an existing intended member access. Reset a lost code separately, with consent.
 - Do not assume changing only the Worker name creates an independent install: the script's fallback database and KV names are fixed. Review a separate configuration before attempting multiple deployments in one account.
 
+## Ask a coding assistant
+
+Any coding agent that can run terminal commands (Claude Code, Codex, Antigravity, Gemini CLI, or Hermes) can install Threadpacket. Give it the request in the [README](../README.md#option-2-ask-a-coding-agent). It follows [llms-install.md](../llms-install.md), which runs the same setup as [Run it yourself](#run-it-yourself) and checks for an existing deployment first. You approve the Cloudflare login and each assistant connection yourself.
+
+Needs local terminal access (browser-only chats like Claude.ai, ChatGPT web, or Cloudflare's dashboard AI cannot run it).
+
+## From your browser
+
+You need a **Cloudflare account** and a **GitHub or GitLab account**. [Deploy to Cloudflare](https://threadpacket.com/deploy) copies the repository to your GitHub or GitLab account, creates the D1 database and KV namespace, and runs `npm run deploy` through Cloudflare's build flow.
+
+1. In the deploy form, set `THREADPACKET_SETUP_CODE` to any 12+ character secret (for example from a password manager), and save it. [`.dev.vars.example`](../.dev.vars.example) describes it.
+2. After the deploy, open `/console/setup` on your new server. Enter the setup code and your username.
+3. Save the **access code** it shows once. You and your assistants sign in with it. The setup code only creates the first admin.
+4. Connect your assistant and add teammates as described [below](#console-members-and-assistant-connections). Nobody deploys again.
+
+The setup page works only while there is no admin and the secret has 12 or more characters. Once an admin exists, it redirects to the console login. If the secret is missing, follow the setup page's instructions for adding it in Cloudflare, or use the CLI member and admin commands from a clone configured for this deployment. Do not point an unconfigured fresh clone at existing data.
+
 ## Console, members and assistant connections
 
 The **Threadpacket console** at your deployment's `/console` manages people, connections and service health. The **Cloudflare dashboard** manages the underlying account, resources, billing, domains and build settings. Everyday Threadpacket use does not require opening Cloudflare.
@@ -93,7 +95,7 @@ In the Threadpacket console:
 
 1. Open **Assistant setup** (`/connect`). Add **your own deployment URL ending in `/mcp`**, sign in with your Threadpacket username and code, and approve access in each assistant. All of one person's assistants use that person's same username. Different people get different usernames and codes on the same deployment.
 2. Open **Members** (or ask your assistant "invite tom to Threadpacket") to add a teammate or manage codes. The first member, seeded by setup or created at `/console/setup`, is the admin; ordinary members can connect assistants and open `/packets` without admin console access.
-3. Send yourself a packet in one assistant and read it in a second connected as you. Then send a packet to a teammate's username. The [README](../README.md#after-you-install-a-private-server) has prompts.
+3. Send yourself a packet in one assistant and read it in a second connected as you. Then send a packet to a teammate's username. The [README](../README.md#common-workflows) has prompts.
 
 The Connect page records tested hosts and limitations. Do not infer universal MCP-host or file-transfer compatibility. Each host controls its own connector availability and approval prompts; Threadpacket cannot automate those approvals.
 

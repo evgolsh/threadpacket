@@ -4,7 +4,7 @@ Use this guide when asked to deploy Threadpacket into the user's Cloudflare acco
 
 If the user only wants to send files and instructions to a partner's or teammate's assistant, they do not need a deployment: the free hosted service works without one. Point them to https://threadpacket.com/llms.txt instead, and continue here only if they want their own private server.
 
-You need command execution on the computer where the deployment clone will be kept. If this chat has no such access, say so and give the user the [README terminal steps](README.md#option-3-terminal-setup). The assistant in Cloudflare's dashboard is one example: it has no access to GitHub or a terminal. Do not claim to have installed anything. Running on a remote computer is possible, but requires the remote Cloudflare login flow below and deliberate retention of that clone.
+You need command execution on the computer where the deployment clone will be kept. If this chat has no such access, say so and give the user the [README terminal steps](README.md#option-1-terminal-setup). Do not claim to have installed anything. Running on a remote computer is possible, but requires the remote Cloudflare login flow below and deliberate retention of that clone.
 
 ## 1. Establish intent and prerequisites
 
@@ -85,7 +85,7 @@ The output ends with a claim link. Give it to the user at once, with its deadlin
 - Anyone with the link can claim the server. Give it only to the user, and keep it out of files, packets and logs.
 - The server gets a Cloudflare account of its own. If the user wants it in an account they already have, use the normal login instead.
 
-After the claim, run `npx wrangler login` (the user approves it), then `npm run setup` in the same clone. It finds the claimed server, saves its account and deploys once more. Members and codes stay. Tell the user if this step is still open: updates do not work without it.
+After the claim, run `npx wrangler login` (the user approves it), then `npm run setup` in the same clone. It finds the claimed server, saves its account and turns on the hourly cleanup. Members and codes stay. Tell the user if this step is still open: cleanup and updates do not work without it.
 
 `--temporary` works only while Wrangler is signed out. Do not sign the user out of an existing login to use it.
 

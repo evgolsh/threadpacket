@@ -311,6 +311,7 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).toContain("npm run setup -- --members=tim,tom");
     expect(html).toContain("My username is tim; add tom as a teammate.");
     expect(html).toContain('<code class="flag">--temporary</code>');
+    expect(html.match(/0\d · (Terminal|Coding agent|Browser)/g)).toEqual(["01 · Terminal", "02 · Coding agent", "03 · Browser"]);
     expect(html.match(/href="\/deploy"/g)).toHaveLength(1);
     expect(html).toContain('<a class="nav-link nav-secondary" href="/login">Sign in</a>');
     expect(html).toContain('href="/llms.txt"');

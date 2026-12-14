@@ -34,6 +34,7 @@ if (is("login")) { if (s.loginWorks) s.signedIn = true; done(""); }
 let account;
 if (temporary) {
   if (s.signedIn) fail("You're already authenticated with Cloudflare");
+  if (s.notReady) { s.notReady--; fail("Authentication error [code: 10000]"); }
   account = "${TEMP.id}";
   process.stderr.write("Temporary account ready:\\n\\tAccount: temp-name (created)\\n\\tClaim within: 58 minutes\\n\\tClaim URL: https://dash.cloudflare.com/claim-preview?claimToken=abc\\n");
 } else {
@@ -46,7 +47,13 @@ if (is("d1", "create")) { const uuid = "d1d1d1d1-0000-4000-8000-00000000000" + (
 if (is("kv", "namespace", "list")) done(JSON.stringify(mine.kv));
 if (is("kv", "namespace", "create")) { const id = "cafe" + String(mine.kv.length + 1).padStart(28, "0"); mine.kv.push({ id, title: args[3] }); done('{ "kv_namespaces": [{ "binding": "FILES", "id": "' + id + '" }] }'); }
 if (is("d1", "migrations", "apply")) done("Migrations applied");
-if (is("deploy")) { mine.deploys++; done("Deployed https://threadpacket." + (temporary ? "temp-name" : "acme") + ".workers.dev"); }
+if (is("deploy")) {
+  const crons = /"crons"\\s*:\\s*\\["/.test(cfg);
+  if (temporary && crons) fail("This account has reached the Workers Free limit of 0 cron triggers per account. [code: 10072]");
+  mine.deploys++;
+  mine.crons = crons;
+  done("Deployed https://threadpacket." + (temporary ? "temp-name" : "acme") + ".workers.dev");
+}
 if (is("d1", "execute")) {
   const q = args[args.indexOf("--command") + 1];
   if (q.startsWith("SELECT COUNT")) done(JSON.stringify([{ results: [{ n: mine.members.length }] }]));
@@ -230,8 +237,8 @@ test("not signed in: says how to sign in, and that --temporary needs no login", 
   assert.equal(f.setup("--members=tim").code, 0);
 });
 
-test("--temporary: no login, shows Cloudflare's terms and the claim link, and the server is kept after the claim", () => {
-  const f = folder({ signedIn: false });
+test("--temporary: waits for the account, shows the terms and the claim link, and the server is kept after the claim", () => {
+  const f = folder({ signedIn: false, notReady: 1 });
   const r = f.setup("--temporary", "--members=tim");
   assert.equal(r.code, 0, r.out);
   assert.ok(r.out.indexOf("https://www.cloudflare.com/terms/") < r.out.indexOf("Deploying"));
@@ -242,6 +249,9 @@ test("--temporary: no login, shows Cloudflare's terms and the claim link, and th
   assert.ok(!f.read().calls.includes("login"));
   assert.doesNotMatch(f.config(), /account_id/);
   assert.ok(!f.config().includes(PLACEHOLDER_DB));
+  // The scheduled job is left out of the temporary deploy only.
+  assert.equal(f.read().in[TEMP.id].crons, false);
+  assert.match(f.config(), /"crons": \["/);
 
   // Claimed into a login that has another account already: setup finds the server by its database.
   f.change((s) => { s.signedIn = true; s.accounts = [ACME, TEMP]; s.calls = []; });
@@ -250,6 +260,7 @@ test("--temporary: no login, shows Cloudflare's terms and the claim link, and th
   assert.match(f.config(), new RegExp(`"account_id": "${TEMP.id}"`));
   const s = f.read();
   assert.deepEqual([s.in[TEMP.id].deploys, s.in[TEMP.id].members, s.in[ACME.id]?.d1 ?? []], [2, ["tim"], []]);
+  assert.equal(s.in[TEMP.id].crons, true);
 });
 
 test("--temporary while signed in says to leave it out", () => {

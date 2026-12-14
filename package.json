@@ -36,7 +36,7 @@
         "description": "Workers KV namespace for the original files sent with a packet, of any type. Created for you; on the free plan."
       },
       "THREADPACKET_SETUP_CODE": {
-        "description": "A password you make up now, 12 characters or more. Save it: after deploying, open `/console/setup` on your Worker and enter it to become the admin. It works only while no admin exists."
+        "description": "Any 12+ character secret, for example from a password manager. After deploying, open `/console/setup` on your Worker and enter it to become the admin. It works only while no admin exists."
       }
     }
   },
