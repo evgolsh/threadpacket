@@ -8,6 +8,7 @@ import { FONT_FILES } from "../src/http/style";
 import { DEPLOY_PATH, INSTALL_URL, GITHUB_URL } from "../src/http/header";
 import { CONSOLE_CSS } from "../src/console/html";
 import { COPY_SCRIPT, COPY_SCRIPT_HASH } from "../src/http/clipboard";
+import { STAGE_SCRIPT, STAGE_SCRIPT_HASH } from "../src/http/use-cases";
 
 /** The homepage is served by the control center (THREADPACKET_MODE=control); a private install sends / to /connect. */
 const control = { ...env, THREADPACKET_MODE: "control" };
@@ -284,7 +285,9 @@ describe("connect and homepage (Courier Hybrid)", () => {
     const csp = res.headers.get("content-security-policy") ?? "";
     expect(csp).toContain("default-src 'none'");
     expect(csp).toContain("media-src 'self'");
-    expect(csp).toContain(`script-src '${COPY_SCRIPT_HASH}'; `);
+    expect(csp).toContain(`script-src '${COPY_SCRIPT_HASH}' '${STAGE_SCRIPT_HASH}'; `);
+    const stageDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(STAGE_SCRIPT));
+    expect(STAGE_SCRIPT_HASH).toBe(`sha256-${btoa(String.fromCharCode(...new Uint8Array(stageDigest)))}`);
 
     const html = await res.text();
     expect(html).toContain('<h1 id="hero-title">A mailroom for AI agents.</h1>');
@@ -329,8 +332,9 @@ describe("connect and homepage (Courier Hybrid)", () => {
     expect(html).not.toContain("—");
     expect(html).toBe(await (await home("/use-cases")).text());
     expect(html).toContain('src="/demo/threadpacket-demo.mp4"');
-    expect(html.match(/<script>[\s\S]*?<\/script>/g)).toEqual([`<script>${COPY_SCRIPT}</script>`]);
-    expect(html.match(/<script\b/g)).toHaveLength(2); // this one and the structured data
+    expect(html).toContain("main:not(.stage-js):has(#install:target)");
+    expect(html.match(/<script>[\s\S]*?<\/script>/g)).toEqual([`<script>${COPY_SCRIPT}</script>`, `<script>${STAGE_SCRIPT}</script>`]);
+    expect(html.match(/<script\b/g)).toHaveLength(3); // copy, stage hash sync, and structured data
 
     const vid = await SELF.fetch(`${ORIGIN}/demo/threadpacket-demo.mp4`);
     expect(vid.status).toBe(200);

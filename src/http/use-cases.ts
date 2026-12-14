@@ -37,11 +37,11 @@ const PAGE_CSS = `
   #stage-install:checked ~ .dot-stage .stage-seg label[for="stage-install"] { background:var(--ink); color:var(--ground); }
   #stage-live:checked ~ .dot-stage .pane-install { display:none; }
   #stage-install:checked ~ .dot-stage .pane-live { display:none; }
-  /* Direct navigation to /#install opens the Self-host pane automatically without JS */
-  main:has(#install:target) #stage-live:checked ~ .dot-stage .pane-live { display:none; }
-  main:has(#install:target) #stage-live:checked ~ .dot-stage .pane-install { display:block; }
-  main:has(#install:target) #stage-live:checked ~ .dot-stage .stage-seg label[for="stage-live"] { background:transparent; color:var(--muted); }
-  main:has(#install:target) #stage-live:checked ~ .dot-stage .stage-seg label[for="stage-install"] { background:var(--ink); color:var(--ground); }
+  /* Direct navigation to /#install opens the Self-host pane when JS is off; STAGE_SCRIPT takes over once JS runs. */
+  main:not(.stage-js):has(#install:target) #stage-live:checked ~ .dot-stage .pane-live { display:none; }
+  main:not(.stage-js):has(#install:target) #stage-live:checked ~ .dot-stage .pane-install { display:block; }
+  main:not(.stage-js):has(#install:target) #stage-live:checked ~ .dot-stage .stage-seg label[for="stage-live"] { background:transparent; color:var(--muted); }
+  main:not(.stage-js):has(#install:target) #stage-live:checked ~ .dot-stage .stage-seg label[for="stage-install"] { background:var(--ink); color:var(--ground); }
 
   /* Courier Workspace Card */
   .courier-window { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:var(--shadow-md); }
@@ -124,6 +124,32 @@ const PAGE_CSS = `
     .facts { grid-template-columns:1fr; gap:16px; }
   }
 `;
+
+/** Syncs /#install links with the stage radio buttons so clicking Live packet still works after visiting #install. */
+export const STAGE_SCRIPT = `(function () {
+  var main = document.getElementById("main");
+  var live = document.getElementById("stage-live");
+  var install = document.getElementById("stage-install");
+  if (!main || !live || !install) return;
+  if (location.hash === "#install") install.checked = true;
+  main.classList.add("stage-js");
+  window.addEventListener("hashchange", function () {
+    if (location.hash === "#install") install.checked = true;
+    else if (!location.hash) live.checked = true;
+  });
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest && event.target.closest('a[href$="#install"]');
+    if (link) install.checked = true;
+  });
+  live.addEventListener("change", function () {
+    if (live.checked && location.hash === "#install" && history.replaceState) {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  });
+})();`;
+
+/** STAGE_SCRIPT's SHA-256 for the homepage Content-Security-Policy (verified by test/connect.test.ts). */
+export const STAGE_SCRIPT_HASH = "sha256-f5r0e8qNDqCjm+QBaVrcVeVPggcxYDeGizabcEjdmCc=";
 
 /** Works as it is: setup asks for the usernames. */
 const SETUP_COMMANDS = `git clone ${GITHUB_URL}
@@ -302,7 +328,7 @@ ${pageHeader("use-cases", { active, mode: cfg.mode, signedIn: opts.signedIn })}
       <dd>Packets are auto-deleted after ${esc(ttl)}. Threadpacket makes no model calls.</dd>
     </div>
   </dl>
-</main>${pageFooter({ active, mode: cfg.mode, signedIn: opts.signedIn })}${COPY_FOOT}</body></html>`;
+</main>${pageFooter({ active, mode: cfg.mode, signedIn: opts.signedIn })}${COPY_FOOT}<script>${STAGE_SCRIPT}</script></body></html>`;
 }
 
 export function useCasesHeaders(): Record<string, string> {
@@ -312,6 +338,6 @@ export function useCasesHeaders(): Record<string, string> {
     "referrer-policy": "same-origin",
     "x-content-type-options": "nosniff",
     "content-security-policy":
-      `default-src 'none'; style-src 'unsafe-inline'; script-src '${COPY_SCRIPT_HASH}'; font-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      `default-src 'none'; style-src 'unsafe-inline'; script-src '${COPY_SCRIPT_HASH}' '${STAGE_SCRIPT_HASH}'; font-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   };
 }
